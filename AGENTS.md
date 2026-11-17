@@ -79,9 +79,14 @@ Al finalizar informa:
   - [x] UI del receptor (`public/receive.html`): Carga de metadata, visor de tipo de archivo y descarga en streaming con barra de progreso interactiva (velocidad KB/s y bytes recibidos).
   - [x] Integración en `server.js`: Carga de vistas estáticas desde `/public` y servicio del bundle QR.
   - [x] 31/31 tests automatizados pasados en `test.js`.
-- [ ] **Fase 3: Pruebas de Transferencia y Seguridad**
-  - Pruebas con archivos pequeños y grandes en red local.
-  - Validación de seguridad (control de accesos, tokens únicos, mitigación de path traversal).
+- [x] **Fase 3: Pruebas de Transferencia y Seguridad** ✅
+  - [x] Optimización UX: Eliminación de ingreso manual de rutas del sistema; ahora basta con soltar o seleccionar el archivo y se genera el enlace/QR instantáneamente.
+  - [x] Streaming P2P en chunks (512 KB) vía puente SSE en tiempo real sin almacenamiento intermedio ni persistencia en disco.
+  - [x] Pruebas de consumo de memoria RAM: variación < 1 MB en transferencias de archivos pesados (50 MB+).
+  - [x] Verificación de integridad criptográfica SHA-256 emisor ↔ receptor sin pérdidas.
+  - [x] Mitigación y pruebas de Path Traversal (`../`, `..\\`, null bytes `%00`).
+  - [x] Garantía de un solo uso por token (single-use) y caducidad temporal (TTL).
+  - [x] 21/21 tests pasados en `test_phase3.js` + 31/31 en `test.js` (Total: 52 pruebas superadas).
 - [ ] **Fase 4: Documentación y Guía de Uso**
   - Documentar instrucciones de arranque, compatibilidad y limitaciones.
 

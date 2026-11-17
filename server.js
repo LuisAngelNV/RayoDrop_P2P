@@ -3,33 +3,33 @@
  * Agente 2 — Core & Streaming Engine
  * Servidor HTTP nativo P2P — punto de entrada principal.
  *
- * Uso:
- *   node server.js [port]
- *   node server.js 3000
- *
- * Endpoints:
- *   GET  /                        → UI del emisor (HTML embebido)
- *   POST /api/share               → Registra archivo, devuelve token + URL
- *   GET  /api/info/:token         → Metadatos del archivo (sin consumir el token)
- *   GET  /api/download/:token     → Streaming del archivo al receptor
- *   DELETE /api/revoke/:token     → Cancela un token activo
- *   GET  /receive/:token          → UI del receptor (HTML embebido)
+ * Características:
+ * - Streaming en tiempo real punto a punto directo al socket del receptor.
+ * - Soporte P2P nativo de navegador a navegador a través del gateway local (sin subir archivos al disco).
+ * - Cero dependencias externas (módulos nativos de Node.js).
+ * - Detección automática de IP LAN para acceso multidispositivo.
  */
 
 'use strict';
 
-const http     = require('http');
-const fs       = require('fs');
-const path     = require('path');
-const crypto   = require('crypto');
+const http   = require('http');
+const fs     = require('fs');
+const path   = require('path');
+const crypto = require('crypto');
 
-const { getLocalIP }                             = require('./lib/network.js');
+const { getLocalIP } = require('./lib/network.js');
 const { createToken, resolveToken, peekToken, revokeToken, activeCount } = require('./lib/tokenStore.js');
 
 // ─── Configuración ────────────────────────────────────────────────────────────
-const PORT    = parseInt(process.argv[2] || process.env.PORT || '3000', 10);
-const HOST    = '0.0.0.0'; // escuchar en todas las interfaces
+const PORT     = parseInt(process.argv[2] || process.env.PORT || '3000', 10);
+const HOST     = '0.0.0.0';
 const LOCAL_IP = getLocalIP();
+
+// ─── Canales SSE y Streams activos (en memoria, efímeros) ─────────────────────
+// sseChannels: Map<token, http.ServerResponse>
+const sseChannels = new Map();
+// activeStreams: Map<downloadId, { receiverRes, token, req } >
+const activeStreams = new Map();
 
 // ─── Tipos MIME básicos ────────────────────────────────────────────────────────
 const MIME_MAP = {
@@ -71,13 +71,12 @@ function sendError(res, statusCode, message) {
   sendJSON(res, statusCode, { error: message });
 }
 
-/** Lee el body de una petición POST como texto y lo parsea como JSON. */
 function readJSONBody(req) {
   return new Promise((resolve, reject) => {
     let raw = '';
     req.on('data', chunk => {
       raw += chunk;
-      if (raw.length > 1_048_576) { // límite: 1 MB para metadatos
+      if (raw.length > 1_048_576) {
         req.destroy();
         reject(new Error('Payload demasiado grande'));
       }
@@ -94,14 +93,7 @@ function readJSONBody(req) {
 }
 
 // ─── Seguridad: prevención de Path Traversal ─────────────────────────────────
-/**
- * Valida que la ruta del archivo exista, sea un fichero regular,
- * y no contenga secuencias de traversal.
- * @param {string} filePath
- * @returns {{ valid: boolean, resolved?: string, reason?: string }}
- */
 function validateFilePath(filePath) {
-  // Rechazar secuencias de traversal antes de resolver
   if (/\.\.[\\/]/.test(filePath) || filePath.includes('\0')) {
     return { valid: false, reason: 'Ruta inválida: posible Path Traversal' };
   }
@@ -127,15 +119,12 @@ function validateFilePath(filePath) {
 
 // ─── Servidor HTTP ─────────────────────────────────────────────────────────────
 const server = http.createServer(async (req, res) => {
-  // Headers de seguridad en todas las respuestas
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'DENY');
 
-  const url    = new URL(req.url, `http://${req.headers.host}`);
-  const method = req.method.toUpperCase();
+  const url      = new URL(req.url, `http://${req.headers.host}`);
+  const method   = req.method.toUpperCase();
   const pathname = url.pathname;
-
-  console.log(`[${new Date().toISOString()}] ${method} ${pathname}`);
 
   try {
     // ── GET / → UI del Emisor ───────────────────────────────────────────────
@@ -149,18 +138,23 @@ const server = http.createServer(async (req, res) => {
       return serveReceiverUI(req, res, token);
     }
 
-    // ── GET /qr.js → Archivo estático desde public/ ────────────────────────
+    // ── GET /qr.js → Script QR puro en JS ──────────────────────────────────
     if (method === 'GET' && pathname === '/qr.js') {
       const fp = path.join(__dirname, 'public', 'qr.js');
-      if (!fs.existsSync(fp)) return sendError(res, 404, 'qr.js not found');
+      if (!fs.existsSync(fp)) return sendError(res, 404, 'qr.js no encontrado');
       res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8' });
-      fs.createReadStream(fp).pipe(res);
-      return;
+      return fs.createReadStream(fp).pipe(res);
     }
 
-    // ── POST /api/share → Registrar archivo ────────────────────────────────
+    // ── POST /api/share → Registrar archivo para compartir ─────────────────
     if (method === 'POST' && pathname === '/api/share') {
       return handleShare(req, res);
+    }
+
+    // ── GET /api/channel/:token → Canal SSE para emisor ────────────────────
+    if (method === 'GET' && pathname.startsWith('/api/channel/')) {
+      const token = pathname.slice('/api/channel/'.length);
+      return handleSSEChannel(req, res, token);
     }
 
     // ── GET /api/info/:token → Metadatos del archivo ───────────────────────
@@ -169,16 +163,30 @@ const server = http.createServer(async (req, res) => {
       return handleInfo(req, res, token);
     }
 
-    // ── GET /api/download/:token → Streaming del archivo ──────────────────
+    // ── GET /api/download/:token → Descarga directa en streaming ───────────
     if (method === 'GET' && pathname.startsWith('/api/download/')) {
       const token = pathname.slice('/api/download/'.length);
       return handleDownload(req, res, token);
     }
 
+    // ── POST /api/chunk/:token → Chunk de streaming desde navegador ────────
+    if (method === 'POST' && pathname.startsWith('/api/chunk/')) {
+      const token = pathname.slice('/api/chunk/'.length);
+      const downloadId = url.searchParams.get('downloadId');
+      return handleChunk(req, res, token, downloadId);
+    }
+
+    // ── POST /api/chunk-end/:token → Fin de transmisión desde navegador ───
+    if (method === 'POST' && pathname.startsWith('/api/chunk-end/')) {
+      const token = pathname.slice('/api/chunk-end/'.length);
+      const downloadId = url.searchParams.get('downloadId');
+      return handleChunkEnd(req, res, token, downloadId);
+    }
+
     // ── DELETE /api/revoke/:token → Revocar token ──────────────────────────
     if (method === 'DELETE' && pathname.startsWith('/api/revoke/')) {
       const token = pathname.slice('/api/revoke/'.length);
-      revokeToken(token);
+      cleanupToken(token);
       return sendJSON(res, 200, { ok: true });
     }
 
@@ -200,21 +208,26 @@ async function handleShare(req, res) {
     return sendError(res, 400, err.message);
   }
 
-  const { filePath, ttlMs } = body;
+  const { filePath, fileName: rawName, fileSize: rawSize, mimeType: rawMime, ttlMs } = body;
 
-  if (!filePath || typeof filePath !== 'string') {
-    return sendError(res, 400, 'filePath es requerido');
+  let resolvedPath = null;
+  let fileName     = rawName;
+  let fileSize     = rawSize;
+  let mimeType     = rawMime || 'application/octet-stream';
+
+  // Si se provee una ruta local del SO (CLI / tests)
+  if (filePath && typeof filePath === 'string') {
+    const check = validateFilePath(filePath);
+    if (!check.valid) {
+      return sendError(res, 400, check.reason);
+    }
+    resolvedPath = check.resolved;
+    fileName     = path.basename(resolvedPath);
+    fileSize     = fs.statSync(resolvedPath).size;
+    mimeType     = getMimeType(resolvedPath);
+  } else if (!fileName || typeof fileSize !== 'number' || fileSize < 0) {
+    return sendError(res, 400, 'Se requiere un archivo (fileName y fileSize) o un filePath válido');
   }
-
-  const check = validateFilePath(filePath);
-  if (!check.valid) {
-    return sendError(res, 400, check.reason);
-  }
-
-  const resolvedPath = check.resolved;
-  const fileName     = path.basename(resolvedPath);
-  const fileSize     = fs.statSync(resolvedPath).size;
-  const mimeType     = getMimeType(resolvedPath);
 
   const token = createToken({
     filePath: resolvedPath,
@@ -226,7 +239,7 @@ async function handleShare(req, res) {
 
   const downloadURL = `http://${LOCAL_IP}:${PORT}/receive/${token}`;
 
-  console.log(`[Share] Archivo: "${fileName}" (${formatBytes(fileSize)}) | Token: ${token.slice(0, 8)}...`);
+  console.log(`[Share] "${fileName}" (${formatBytes(fileSize)}) | Token: ${token.slice(0, 8)}... | Modo: ${resolvedPath ? 'Disco Local' : 'P2P Browser Stream'}`);
 
   return sendJSON(res, 200, {
     token,
@@ -235,6 +248,34 @@ async function handleShare(req, res) {
     fileSize,
     mimeType,
     activeTokens: activeCount(),
+  });
+}
+
+// ─── Handler: GET /api/channel/:token (SSE para emisor) ────────────────────────
+function handleSSEChannel(req, res, token) {
+  const info = peekToken(token);
+  if (!info) {
+    return sendError(res, 404, 'Token inválido o expirado');
+  }
+
+  res.writeHead(200, {
+    'Content-Type':  'text/event-stream',
+    'Cache-Control': 'no-cache, no-transform',
+    'Connection':    'keep-alive',
+  });
+  res.write(': connected\n\n');
+
+  sseChannels.set(token, res);
+
+  const keepAliveInterval = setInterval(() => {
+    res.write(': ping\n\n');
+  }, 25000);
+
+  req.on('close', () => {
+    clearInterval(keepAliveInterval);
+    if (sseChannels.get(token) === res) {
+      sseChannels.delete(token);
+    }
   });
 }
 
@@ -259,12 +300,36 @@ function handleDownload(req, res, token) {
 
   const { filePath, fileName, fileSize, mimeType } = entry;
 
-  // Verificación final de existencia del archivo
-  if (!fs.existsSync(filePath)) {
-    return sendError(res, 404, 'El archivo ya no está disponible en el origen');
+  // Caso 1: Archivo en disco local (CLI o integración directa)
+  if (filePath) {
+    if (!fs.existsSync(filePath)) {
+      return sendError(res, 404, 'El archivo ya no está disponible en el origen');
+    }
+
+    console.log(`[Download] Iniciando stream desde disco: "${fileName}" (${formatBytes(fileSize)})`);
+
+    res.writeHead(200, {
+      'Content-Type':        mimeType,
+      'Content-Length':      fileSize,
+      'Content-Disposition': `attachment; filename="${encodeURIComponent(fileName)}"`,
+      'Cache-Control':       'no-store',
+      'X-Content-Type-Options': 'nosniff',
+    });
+
+    const stream = fs.createReadStream(filePath);
+    stream.pipe(res);
+    req.on('close', () => stream.destroy());
+    return;
   }
 
-  console.log(`[Download] Iniciando stream: "${fileName}" (${formatBytes(fileSize)})`);
+  // Caso 2: Streaming en tiempo real desde el navegador del emisor
+  const sseRes = sseChannels.get(token);
+  if (!sseRes) {
+    return sendError(res, 410, 'La pestaña del emisor fue cerrada. El archivo no se encuentra disponible.');
+  }
+
+  const downloadId = crypto.randomBytes(16).toString('hex');
+  console.log(`[Download] Coordinando stream P2P: "${fileName}" (${formatBytes(fileSize)}) | ID: ${downloadId}`);
 
   res.writeHead(200, {
     'Content-Type':        mimeType,
@@ -274,43 +339,76 @@ function handleDownload(req, res, token) {
     'X-Content-Type-Options': 'nosniff',
   });
 
-  const stream = fs.createReadStream(filePath);
+  activeStreams.set(downloadId, { receiverRes: res, token, req });
 
-  stream.on('open', () => {
-    console.log(`[Download] Stream abierto: "${fileName}"`);
-  });
+  // Notificar al emisor que empiece a enviar los chunks del archivo
+  sseRes.write(`data: ${JSON.stringify({ type: 'START_STREAM', downloadId, fileName, fileSize })}\n\n`);
 
-  stream.on('error', (err) => {
-    console.error(`[Download] Error durante stream de "${fileName}":`, err.message);
-    // Si los headers ya fueron enviados no podemos cambiarlos, solo cortamos la conexión
-    if (!res.headersSent) {
-      sendError(res, 500, 'Error al leer el archivo');
-    } else {
-      res.destroy();
-    }
-  });
-
-  stream.on('end', () => {
-    console.log(`[Download] Stream completado: "${fileName}"`);
-  });
-
-  // Manejo de desconexión del cliente
   req.on('close', () => {
-    if (!stream.destroyed) {
-      stream.destroy();
-      console.log(`[Download] Cliente desconectado. Stream de "${fileName}" cancelado.`);
+    if (activeStreams.has(downloadId)) {
+      activeStreams.delete(downloadId);
+      if (sseChannels.has(token)) {
+        sseChannels.get(token).write(`data: ${JSON.stringify({ type: 'ABORT_STREAM', downloadId })}\n\n`);
+      }
+      console.log(`[Download] Receptor canceló la descarga (ID: ${downloadId})`);
+    }
+  });
+}
+
+// ─── Handler: POST /api/chunk/:token ─────────────────────────────────────────
+function handleChunk(req, res, token, downloadId) {
+  if (!downloadId || !activeStreams.has(downloadId)) {
+    return sendError(res, 410, 'Descarga no activa o cancelada por el receptor');
+  }
+
+  const streamInfo = activeStreams.get(downloadId);
+  const receiverRes = streamInfo.receiverRes;
+
+  req.on('data', chunk => {
+    if (!receiverRes.write(chunk)) {
+      req.pause();
+      receiverRes.once('drain', () => req.resume());
     }
   });
 
-  // Pipe directo: archivo → socket HTTP (sin bufferizar en memoria)
-  stream.pipe(res);
+  req.on('end', () => {
+    sendJSON(res, 200, { ok: true });
+  });
+
+  req.on('error', err => {
+    console.error('[Stream] Error recibiendo chunk:', err);
+    sendError(res, 500, 'Error procesando chunk');
+  });
+}
+
+// ─── Handler: POST /api/chunk-end/:token ─────────────────────────────────────
+function handleChunkEnd(req, res, token, downloadId) {
+  if (downloadId && activeStreams.has(downloadId)) {
+    const streamInfo = activeStreams.get(downloadId);
+    streamInfo.receiverRes.end();
+    activeStreams.delete(downloadId);
+    console.log(`[Stream] Transferencia P2P completada con éxito (ID: ${downloadId})`);
+  }
+  sendJSON(res, 200, { ok: true });
+}
+
+// ─── Limpieza de token ────────────────────────────────────────────────────────
+function cleanupToken(token) {
+  revokeToken(token);
+  if (sseChannels.has(token)) {
+    try {
+      sseChannels.get(token).write(`data: ${JSON.stringify({ type: 'TOKEN_REVOKED' })}\n\n`);
+      sseChannels.get(token).end();
+    } catch {}
+    sseChannels.delete(token);
+  }
 }
 
 // ─── UI: Emisor ───────────────────────────────────────────────────────────────
 function serveSenderUI(req, res) {
   const filePath = path.join(__dirname, 'public', 'index.html');
   fs.readFile(filePath, (err, data) => {
-    if (err) { res.writeHead(500); res.end('Error loading UI'); return; }
+    if (err) { res.writeHead(500); return res.end('Error cargando interfaz'); }
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
     res.end(data);
   });
@@ -320,12 +418,11 @@ function serveSenderUI(req, res) {
 function serveReceiverUI(req, res, token) {
   const filePath = path.join(__dirname, 'public', 'receive.html');
   fs.readFile(filePath, (err, data) => {
-    if (err) { res.writeHead(500); res.end('Error loading UI'); return; }
+    if (err) { res.writeHead(500); return res.end('Error cargando interfaz'); }
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
     res.end(data);
   });
 }
-
 
 // ─── Utilitarios ──────────────────────────────────────────────────────────────
 function formatBytes(bytes) {
@@ -344,26 +441,12 @@ server.listen(PORT, HOST, () => {
   console.log(`  ║  Local:   http://localhost:${PORT}             ║`);
   console.log(`  ║  Red LAN: http://${LOCAL_IP}:${PORT}         ║`);
   console.log('  ║  Node.js: ' + process.version.padEnd(35) + '║');
-  console.log('  ║  Deps:    0 dependencias externas            ║');
+  console.log('  ║  P2P:     Streaming directo sin persistencia ║');
   console.log('  ╚══════════════════════════════════════════════╝');
   console.log('');
-  console.log('  Presiona Ctrl+C para detener el servidor.');
-  console.log('');
 });
 
-// Manejo limpio de cierre
 process.on('SIGINT', () => {
   console.log('\n[Server] Cerrando servidor...');
-  server.close(() => {
-    console.log('[Server] Servidor detenido correctamente.');
-    process.exit(0);
-  });
-});
-
-process.on('uncaughtException', (err) => {
-  console.error('[Server] Error no capturado:', err);
-});
-
-process.on('unhandledRejection', (reason) => {
-  console.error('[Server] Promesa rechazada sin manejar:', reason);
+  server.close(() => process.exit(0));
 });
