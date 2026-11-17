@@ -41,6 +41,42 @@ Al finalizar informa:
 - Pruebas ejecutadas y resultados.
 - Problemas pendientes y limitaciones.
 
-## Lenguajes de programación para utilizar
+## Stack Tecnológico Acordado
+- **Entorno:** Node.js Nativo (v24+).
+- **Dependencias:** 0 dependencias externas (`node_modules` no requeridos). Uso exclusivo de módulos estándar (`http`, `fs`, `crypto`, `os`, `path`).
+- **Frontend / Cliente:** HTML5 semántico, CSS3 moderno (Flexbox/Grid, modo oscuro/claro responsivo), Vanilla JavaScript (ES6+).
+- **Mecanismo de Transferencia:** Streaming en tiempo real punto a punto (`fs.createReadStream` directo al socket HTTP del receptor) sin persistencia ni almacenamiento intermedio.
+- **Acceso:** Detección automática de IP local (LAN), generación de URL con token efímero y renderizado de código QR en SVG/Canvas sin librerías externas.
+
+## Estructura de Agentes Especializados
+1. **Agente de Arquitectura y Red (Network & Protocol):**
+   - Detección de interfaces de red LAN (`os.networkInterfaces`).
+   - Esquema de tokens de un solo uso o expiración temporal.
+   - Definición del flujo directo emisor-receptor.
+2. **Agente Core & Streaming (Backend Engine):**
+   - Servidor HTTP nativo.
+   - Manejo de flujo de lectura y envío por *chunking/streams* con prevención de bloqueo de memoria.
+   - Validación de rutas para impedir *Path Traversal*.
+3. **Agente Frontend & UX (UI Designer):**
+   - Interfaz emisor: Drag & Drop para selección de archivos, visualizador de enlace y código QR.
+   - Interfaz receptor: Información del archivo (nombre, tamaño, tipo) y botón de descarga con barra de progreso.
+4. **Agente de Calidad y Pruebas (QA & Security):**
+   - Pruebas de transferencia de archivos pesados (evaluación de consumo de RAM).
+   - Pruebas de concurrencia y descarga desde dispositivos móviles/PCs en LAN.
+   - Verificación de no persistencia en disco/servidor.
+
+## Fases de Desarrollo y Plan de Trabajo
+- [ ] **Fase 1: Motor Backend & Red**
+  - Implementar detección de IP local y generación de tokens de descarga efímeros.
+  - Implementar servidor HTTP nativo con soporte de streaming (`pipe`).
+- [ ] **Fase 2: Interfaz Web Embebida (Emisor y Receptor)**
+  - Construir la UI del emisor (Drag & Drop, generación de enlace y código QR nativo en SVG/Canvas).
+  - Construir la UI del receptor (Página limpia de descarga con barra de progreso).
+- [ ] **Fase 3: Pruebas de Transferencia y Seguridad**
+  - Pruebas con archivos pequeños y grandes en red local.
+  - Validación de seguridad (control de accesos, tokens únicos, mitigación de path traversal).
+- [ ] **Fase 4: Documentación y Guía de Uso**
+  - Documentar instrucciones de arranque, compatibilidad y limitaciones.
+
 
 
