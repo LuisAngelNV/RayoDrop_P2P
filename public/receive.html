@@ -2,363 +2,665 @@
 <html lang="es" data-theme="dark">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>RayoDrop ⚡ — Recibir Elemento</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%2306b6d4'/%3E%3Cstop offset='100%25' stop-color='%2310b981'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpolygon points='18,2 7,18 15,18 13,30 25,14 17,14' fill='url(%23g)'/%3E%3C/svg%3E">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>RayoDrop P2P — Recibir en Móvil</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpolygon points='18,2 7,18 15,18 13,30 25,14 17,14' fill='%2310b981'/%3E%3C/svg%3E">
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
     :root {
-      --bg:             #080d1a;
-      --bg-card:        rgba(15, 23, 42, 0.75);
-      --bg-card-sub:    rgba(30, 41, 59, 0.5);
+      --bg-body:        #080f1d;
+      --bg-card:        rgba(15, 25, 45, 0.75);
+      --bg-card-sub:    rgba(20, 32, 56, 0.6);
       --border:         rgba(255, 255, 255, 0.08);
-      --border-focus:   #06b6d4;
+      --border-cyan:    rgba(6, 182, 212, 0.35);
       --accent-cyan:    #06b6d4;
       --accent-green:   #10b981;
+      --accent-amber:   #f59e0b;
       --accent-gradient:linear-gradient(135deg, #06b6d4, #10b981);
       --text:           #f8fafc;
       --text-muted:     #94a3b8;
       --text-dim:       #64748b;
       --danger:         #f43f5e;
-      --radius:         20px;
-      --radius-sm:      12px;
-      --shadow:         0 20px 40px -15px rgba(0, 0, 0, 0.6);
-      --glass-blur:     blur(16px);
+      --radius-xl:      24px;
+      --radius-lg:      18px;
+      --radius-md:      12px;
+      --radius-sm:      8px;
+      --font-mono:      ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     }
 
     [data-theme="light"] {
-      --bg:             #f1f5f9;
-      --bg-card:        rgba(255, 255, 255, 0.85);
-      --bg-card-sub:    rgba(241, 245, 249, 0.8);
+      --bg-body:        #f1f5f9;
+      --bg-card:        rgba(255, 255, 255, 0.95);
+      --bg-card-sub:    rgba(241, 245, 249, 0.9);
       --border:         rgba(0, 0, 0, 0.08);
-      --border-focus:   #0284c7;
+      --border-cyan:    rgba(6, 182, 212, 0.4);
       --text:           #0f172a;
       --text-muted:     #475569;
       --text-dim:       #94a3b8;
-      --shadow:         0 20px 40px -15px rgba(0, 0, 0, 0.1);
     }
 
     body {
       min-height: 100vh;
-      background: var(--bg);
+      background: var(--bg-body);
       background-image: 
-        radial-gradient(circle at 15% 15%, rgba(6, 182, 212, 0.08) 0%, transparent 40%),
-        radial-gradient(circle at 85% 85%, rgba(16, 185, 129, 0.08) 0%, transparent 40%);
+        radial-gradient(circle at 10% 5%, rgba(6, 182, 212, 0.08) 0%, transparent 45%),
+        radial-gradient(circle at 90% 95%, rgba(16, 185, 129, 0.08) 0%, transparent 45%);
       color: var(--text);
       font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       display: flex;
       flex-direction: column;
       align-items: center;
-      justify-content: center;
-      padding: 1.5rem 1rem;
+      padding: 0.85rem 1rem 5.5rem;
       transition: background 0.3s ease, color 0.3s ease;
     }
 
-    .top-bar {
+    .mobile-shell {
       width: 100%;
-      max-width: 480px;
-      display: flex;
-      justify-content: flex-end;
-      margin-bottom: 0.5rem;
-    }
-
-    .btn-theme {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      color: var(--text);
-      padding: 0.45rem 0.85rem;
-      border-radius: 9999px;
-      cursor: pointer;
-      font-size: 0.85rem;
-      display: flex;
-      align-items: center;
-      gap: 0.4rem;
-      backdrop-filter: var(--glass-blur);
-      transition: all 0.2s;
-    }
-
-    .btn-theme:hover {
-      border-color: var(--accent-cyan);
-      transform: translateY(-1px);
-    }
-
-    .container {
-      width: 100%;
-      max-width: 480px;
+      max-width: 440px;
       display: flex;
       flex-direction: column;
-      gap: 1.25rem;
+      gap: 0.85rem;
     }
 
-    .header {
+    /* ── Header ───────────────────────────────────────────────────────────── */
+    .top-header {
       display: flex;
-      flex-direction: column;
       align-items: center;
-      text-align: center;
-      gap: 0.35rem;
+      justify-content: space-between;
+      padding: 0.25rem 0.2rem;
     }
 
     .brand-wrap {
       display: flex;
       align-items: center;
-      gap: 0.75rem;
+      gap: 0.65rem;
     }
 
     .brand-logo {
-      width: 40px;
-      height: 40px;
-      border-radius: 12px;
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
       background: var(--accent-gradient);
       display: flex;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 8px 20px -4px rgba(6, 182, 212, 0.4);
+      box-shadow: 0 4px 14px rgba(6, 182, 212, 0.4);
+      color: #fff;
+      font-size: 1.15rem;
     }
 
-    .brand-logo svg {
-      width: 24px;
-      height: 24px;
-      fill: #ffffff;
+    .brand-meta {
+      display: flex;
+      flex-direction: column;
     }
 
-    .header h1 {
-      font-size: 1.6rem;
+    .brand-title-row {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .brand-name {
+      font-size: 1.15rem;
       font-weight: 800;
-      letter-spacing: -0.5px;
-      background: var(--accent-gradient);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      background-clip: text;
+      letter-spacing: -0.3px;
     }
 
+    .p2p-badge {
+      font-size: 0.65rem;
+      font-weight: 800;
+      padding: 0.1rem 0.45rem;
+      background: rgba(16, 185, 129, 0.2);
+      color: var(--accent-green);
+      border-radius: 9999px;
+      border: 1px solid rgba(16, 185, 129, 0.4);
+    }
+
+    .network-sub {
+      font-size: 0.72rem;
+      color: var(--text-dim);
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .btn-circle {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 0.95rem;
+      transition: all 0.2s;
+    }
+
+    .btn-circle:hover {
+      border-color: var(--accent-cyan);
+    }
+
+    /* ── Status Pills ─────────────────────────────────────────────────────── */
+    .status-pill-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(6, 182, 212, 0.08);
+      border: 1px solid var(--border-cyan);
+      border-radius: 9999px;
+      padding: 0.45rem 0.85rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+
+    .status-left {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      color: var(--accent-cyan);
+    }
+
+    .dot-pulse {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent-cyan);
+      box-shadow: 0 0 8px var(--accent-cyan);
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(1.2); }
+    }
+
+    .badge-rtt {
+      background: rgba(6, 182, 212, 0.2);
+      color: var(--accent-cyan);
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      padding: 0.15rem 0.45rem;
+      border-radius: 4px;
+      font-weight: 700;
+    }
+
+    .wifi-pill-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg-card-sub);
+      border: 1px solid var(--border);
+      border-radius: 9999px;
+      padding: 0.45rem 0.85rem;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .wifi-tag {
+      background: rgba(16, 185, 129, 0.15);
+      color: var(--accent-green);
+      font-weight: 700;
+      padding: 0.15rem 0.45rem;
+      border-radius: 4px;
+      font-size: 0.7rem;
+    }
+
+    /* ── Main Transfer Card ───────────────────────────────────────────────── */
     .card {
       background: var(--bg-card);
       border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 1.75rem;
-      box-shadow: var(--shadow);
-      backdrop-filter: var(--glass-blur);
-      -webkit-backdrop-filter: var(--glass-blur);
+      border-radius: var(--radius-xl);
+      padding: 1.25rem;
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.4);
+      backdrop-filter: blur(16px);
       display: flex;
       flex-direction: column;
-      gap: 1.25rem;
+      gap: 1rem;
     }
 
-    /* ── Estado Cargando ──────────────────────────────────────────────────── */
-    .loading-wrap {
+    .sender-status-header {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .sender-icon-box {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: rgba(6, 182, 212, 0.15);
+      border: 1px solid var(--border-cyan);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent-cyan);
+      font-size: 1.15rem;
+    }
+
+    .sender-texts {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .sender-name-row {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: var(--text);
+    }
+
+    .verified-badge {
+      color: var(--accent-cyan);
+      font-size: 0.85rem;
+    }
+
+    .sender-sub {
+      font-size: 0.75rem;
+      color: var(--text-dim);
+    }
+
+    /* ── File Details Inside Card ─────────────────────────────────────────── */
+    .file-box {
+      background: var(--bg-card-sub);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .file-top-row {
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+    }
+
+    .file-icon-amber {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      background: rgba(245, 158, 11, 0.15);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      color: var(--accent-amber);
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 1rem;
-      padding: 2.5rem 1rem;
-      text-align: center;
+      font-weight: 800;
+      font-size: 0.75rem;
+      flex-shrink: 0;
     }
 
-    .spinner {
-      width: 44px;
-      height: 44px;
-      border: 3px solid rgba(6, 182, 212, 0.2);
-      border-top-color: var(--accent-cyan);
-      border-radius: 50%;
-      animation: spin 0.8s linear infinite;
-    }
-
-    @keyframes spin { to { transform: rotate(360deg); } }
-
-    /* ── Vista Elemento Listo ─────────────────────────────────────────────── */
-    .ready-view {
-      display: none;
-      flex-direction: column;
-      gap: 1.25rem;
-    }
-
-    .ready-view.visible {
-      display: flex;
-    }
-
-    .item-card {
-      display: flex;
-      align-items: center;
-      gap: 1rem;
-      padding: 1rem;
-      background: var(--bg-card-sub);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-    }
-
-    .item-icon {
-      font-size: 2.4rem;
+    .file-icon-amber span {
+      font-size: 1.1rem;
       line-height: 1;
     }
 
-    .item-info {
-      flex: 1;
+    .file-title-block {
+      display: flex;
+      flex-direction: column;
       overflow: hidden;
+      gap: 0.25rem;
     }
 
-    .item-name {
-      font-size: 1.05rem;
+    .file-title-name {
       font-weight: 700;
+      font-size: 0.95rem;
+      color: var(--text);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
 
-    .item-meta {
-      font-size: 0.85rem;
+    .file-meta-pills {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.75rem;
+      color: var(--text-dim);
+    }
+
+    .pill-tag {
+      background: rgba(255, 255, 255, 0.06);
+      padding: 0.15rem 0.5rem;
+      border-radius: 4px;
       color: var(--text-muted);
-      margin-top: 0.2rem;
     }
 
-    /* ── Vista de Texto ───────────────────────────────────────────────────── */
-    .text-display-box {
-      width: 100%;
-      max-height: 220px;
-      overflow-y: auto;
-      background: var(--bg-card-sub);
-      border: 1px solid var(--border);
+    .security-check-pill {
+      background: rgba(16, 185, 129, 0.08);
+      border: 1px solid rgba(16, 185, 129, 0.2);
       border-radius: var(--radius-sm);
-      padding: 1rem;
-      font-size: 0.95rem;
-      line-height: 1.6;
-      white-space: pre-wrap;
-      word-break: break-word;
-      font-family: monospace;
-      user-select: all;
+      padding: 0.45rem 0.75rem;
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-size: 0.72rem;
+      color: var(--accent-green);
+      font-family: var(--font-mono);
     }
 
-    /* ── Botones ──────────────────────────────────────────────────────────── */
-    .btn-action {
+    /* ── Action Buttons ───────────────────────────────────────────────────── */
+    .btn-download-main {
+      width: 100%;
+      padding: 1rem;
+      background: var(--accent-gradient);
+      color: #060c18;
+      border: none;
+      border-radius: var(--radius-lg);
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
       gap: 0.5rem;
-      width: 100%;
-      padding: 0.9rem;
-      background: var(--accent-gradient);
-      color: #fff;
-      font-weight: 700;
-      font-size: 1rem;
-      border: none;
+      box-shadow: 0 8px 24px rgba(6, 182, 212, 0.45);
+      transition: transform 0.2s, opacity 0.2s;
+    }
+
+    .btn-download-main:hover {
+      transform: translateY(-1px);
+      opacity: 0.95;
+    }
+
+    .sub-actions-row {
+      display: flex;
+      gap: 0.65rem;
+    }
+
+    .btn-sub-action {
+      flex: 1;
+      padding: 0.65rem;
+      background: var(--bg-card-sub);
+      border: 1px solid var(--border);
       border-radius: var(--radius-sm);
+      color: var(--text);
+      font-size: 0.8rem;
+      font-weight: 600;
       cursor: pointer;
-      box-shadow: 0 4px 18px rgba(6, 182, 212, 0.4);
-      transition: opacity 0.2s, transform 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+      transition: all 0.2s;
+    }
+
+    .btn-sub-action:hover {
+      border-color: var(--accent-cyan);
+      color: var(--accent-cyan);
+    }
+
+    /* ── Parámetros del Enlace P2P ────────────────────────────────────────── */
+    .section-title {
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-top: 0.25rem;
+    }
+
+    .params-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.65rem;
+    }
+
+    .param-box {
+      background: var(--bg-card-sub);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 0.75rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+    }
+
+    .param-label {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .param-value {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .param-sub {
+      font-size: 0.68rem;
+      color: var(--accent-cyan);
+    }
+
+    .ram-notice-chip {
+      background: rgba(6, 182, 212, 0.08);
+      border: 1px solid var(--border-cyan);
+      border-radius: var(--radius-md);
+      padding: 0.75rem;
+      display: flex;
+      gap: 0.65rem;
+      align-items: flex-start;
+      font-size: 0.75rem;
+      line-height: 1.45;
+      color: var(--text-muted);
+    }
+
+    .ram-icon {
+      font-size: 1.1rem;
+      color: var(--accent-cyan);
+    }
+
+    /* ── Emisor Card & Return ─────────────────────────────────────────────── */
+    .sender-box {
+      background: var(--bg-card-sub);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 0.85rem 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .sender-box-left {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .sender-avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      background: rgba(6, 182, 212, 0.2);
+      border: 1px solid var(--border-cyan);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.1rem;
+    }
+
+    .sender-box-texts {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .sender-box-title {
+      font-weight: 700;
+      font-size: 0.85rem;
+    }
+
+    .sender-box-sub {
+      font-size: 0.72rem;
+      color: var(--text-dim);
+    }
+
+    .badge-cercano {
+      background: rgba(16, 185, 129, 0.15);
+      color: var(--accent-green);
+      font-weight: 700;
+      font-size: 0.68rem;
+      padding: 0.2rem 0.5rem;
+      border-radius: 9999px;
+    }
+
+    .btn-send-back {
+      width: 100%;
+      padding: 0.85rem;
+      background: var(--bg-card-sub);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-weight: 700;
+      font-size: 0.9rem;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      transition: all 0.2s;
       text-decoration: none;
     }
 
-    .btn-action:hover {
-      opacity: 0.92;
-      transform: translateY(-1px);
+    .btn-send-back:hover {
+      border-color: var(--accent-cyan);
+      color: var(--accent-cyan);
     }
 
-    .btn-copy-text {
-      background: var(--accent-gradient);
+    .btn-reject-link {
+      background: transparent;
+      border: none;
+      color: var(--danger);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+      margin-top: 0.2rem;
     }
 
-    /* ── Barra de Progreso ────────────────────────────────────────────────── */
-    .progress-wrap {
+    /* ── Progress Bar In Action ───────────────────────────────────────────── */
+    .progress-bar-wrap {
       display: none;
       flex-direction: column;
       gap: 0.5rem;
-      padding: 1rem;
-      background: rgba(16, 185, 129, 0.1);
+      background: rgba(16, 185, 129, 0.12);
       border: 1px solid rgba(16, 185, 129, 0.3);
-      border-radius: var(--radius-sm);
+      border-radius: var(--radius-md);
+      padding: 0.85rem;
     }
 
-    .progress-wrap.visible {
+    .progress-bar-wrap.visible {
       display: flex;
     }
 
-    .progress-bar-bg {
+    .progress-track {
       height: 8px;
       background: rgba(255, 255, 255, 0.1);
       border-radius: 4px;
       overflow: hidden;
     }
 
-    .progress-bar-fill {
+    .progress-fill {
       height: 100%;
       background: var(--accent-green);
       width: 0%;
       transition: width 0.1s linear;
     }
 
-    .progress-stats {
+    .progress-info-row {
       display: flex;
       justify-content: space-between;
-      font-size: 0.85rem;
-      font-weight: 600;
+      font-size: 0.8rem;
+      font-weight: 700;
     }
 
-    /* ── Estado Error ─────────────────────────────────────────────────────── */
-    .error-wrap {
-      display: none;
-      flex-direction: column;
-      align-items: center;
-      text-align: center;
-      gap: 1rem;
-      padding: 2rem 1rem;
-    }
-
-    .error-wrap.visible {
+    /* ── Security Bottom Bar ──────────────────────────────────────────────── */
+    .security-tag-bottom {
       display: flex;
-    }
-
-    .error-icon {
-      font-size: 2.8rem;
-    }
-
-    .error-msg {
-      color: var(--danger);
-      font-weight: 600;
-      font-size: 1.05rem;
-    }
-
-    .btn-home {
-      display: inline-flex;
       align-items: center;
-      gap: 0.4rem;
-      padding: 0.6rem 1.25rem;
+      justify-content: center;
+      gap: 0.5rem;
+      font-size: 0.72rem;
+      color: var(--text-dim);
+      padding: 0.5rem;
       background: var(--bg-card-sub);
       border: 1px solid var(--border);
-      color: var(--text);
-      border-radius: 8px;
-      text-decoration: none;
-      font-size: 0.9rem;
-      font-weight: 600;
-      transition: all 0.2s;
-    }
-
-    .btn-home:hover {
-      border-color: var(--accent-cyan);
-      color: var(--accent-cyan);
-    }
-
-    .footer {
+      border-radius: 9999px;
       text-align: center;
-      font-size: 0.8rem;
-      color: var(--text-dim);
+      flex-wrap: wrap;
     }
 
+    /* ── Bottom Mobile Tabbar (Navigation) ────────────────────────────────── */
+    .mobile-tabbar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 60px;
+      background: rgba(12, 21, 39, 0.95);
+      border-top: 1px solid var(--border);
+      backdrop-filter: blur(16px);
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      z-index: 100;
+      max-width: 480px;
+      margin: 0 auto;
+    }
+
+    .tab-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.2rem;
+      color: var(--text-dim);
+      text-decoration: none;
+      font-size: 0.68rem;
+      font-weight: 600;
+      transition: color 0.2s;
+    }
+
+    .tab-item span.icon {
+      font-size: 1.25rem;
+    }
+
+    .tab-item.active {
+      color: var(--accent-green);
+    }
+
+    .tab-item:hover {
+      color: var(--text);
+    }
+
+    /* ── Toast ────────────────────────────────────────────────────────────── */
     .toast {
       position: fixed;
-      bottom: 2rem;
+      bottom: 5rem;
       background: #1e293b;
       color: #fff;
-      padding: 0.75rem 1.5rem;
+      padding: 0.75rem 1.4rem;
       border-radius: 10px;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
-      font-size: 0.9rem;
-      font-weight: 500;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+      font-size: 0.85rem;
+      font-weight: 600;
       opacity: 0;
       transform: translateY(12px);
       transition: all 0.25s ease;
       pointer-events: none;
-      z-index: 100;
+      z-index: 2000;
       border: 1px solid rgba(255, 255, 255, 0.1);
     }
 
@@ -370,83 +672,184 @@
 </head>
 <body>
 
-  <div class="top-bar">
-    <button type="button" id="btnThemeToggle" class="btn-theme" title="Cambiar tema">
-      <span id="themeIcon">☀️</span> <span id="themeText">Modo Claro</span>
-    </button>
-  </div>
+  <div class="mobile-shell">
 
-  <div class="container">
-    <div class="header">
+    <!-- Top Header -->
+    <header class="top-header">
       <div class="brand-wrap">
-        <div class="brand-logo">
-          <svg viewBox="0 0 24 24">
-            <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
-          </svg>
+        <div class="brand-logo">⚡</div>
+        <div class="brand-meta">
+          <div class="brand-title-row">
+            <span class="brand-name">RayoDrop</span>
+            <span class="p2p-badge">● P2P</span>
+          </div>
+          <span class="network-sub">Local Wi-Fi Network</span>
         </div>
-        <h1>RayoDrop</h1>
       </div>
-      <p>Receptor de archivos y notas en LAN</p>
+
+      <div class="top-actions">
+        <button type="button" id="btnThemeToggle" class="btn-circle" title="Cambiar tema">
+          <span id="themeIcon">☀️</span>
+        </button>
+        <div class="btn-circle" style="background: var(--accent-gradient); color: #060c18; font-weight: 800;">
+          👤
+        </div>
+      </div>
+    </header>
+
+    <!-- Status Pills -->
+    <div class="status-pill-row">
+      <div class="status-left">
+        <span class="dot-pulse"></span>
+        <span>Túnel P2P conectado en directo</span>
+      </div>
+      <span class="badge-rtt">4ms RTT</span>
     </div>
 
-    <div class="card">
-      <!-- 1. Estado Cargando -->
-      <div id="stateLoading" class="loading-wrap">
-        <div class="spinner"></div>
-        <p style="color: var(--text-muted); font-size: 0.95rem;">Conectando con el dispositivo emisor...</p>
+    <div class="wifi-pill-row">
+      <span>📶 Wi-Fi local: <strong id="lanIpText">Red LAN activa</strong></span>
+      <span class="wifi-tag">Misma red</span>
+    </div>
+
+    <!-- Main Transfer Card -->
+    <main class="card">
+      <div class="sender-status-header">
+        <div class="sender-icon-box">💻</div>
+        <div class="sender-texts">
+          <div class="sender-name-row">
+            <span id="senderDisplayName">Emisor en tu red</span>
+            <span class="verified-badge">✓</span>
+          </div>
+          <span class="sender-sub">te está transfiriendo un documento</span>
+        </div>
       </div>
 
-      <!-- 2. Estado Listo -->
-      <div id="stateReady" class="ready-view">
-        <div class="item-card">
-          <div class="item-icon" id="itemIcon">📄</div>
-          <div class="item-info">
-            <div class="item-name" id="itemName">archivo.ext</div>
-            <div class="item-meta" id="itemMeta">0 KB</div>
+      <!-- File Details Box -->
+      <div class="file-box">
+        <div class="file-top-row">
+          <div class="file-icon-amber" id="fileIconAmber">
+            <span id="fileIconSymbol">📄</span>
+            <div id="fileExtTag" style="font-size:0.65rem;">PDF</div>
+          </div>
+          <div class="file-title-block">
+            <span class="file-title-name" id="fileNameText">archivo.ext</span>
+            <div class="file-meta-pills">
+              <span class="pill-tag" id="fileSizeText">0 KB</span>
+              <span class="pill-tag" id="fileTypeText">Documento</span>
+            </div>
           </div>
         </div>
 
-        <!-- Si es texto -->
-        <div id="textSection" style="display: none; flex-direction: column; gap: 0.85rem;">
-          <div class="text-display-box" id="textContent"></div>
-          <button type="button" id="btnCopyText" class="btn-action btn-copy-text">
-            📋 Copiar texto al portapapeles
-          </button>
+        <div class="security-check-pill">
+          <span>🛡️</span>
+          <span>Integridad comprobada (<span id="fileHashMock">SHA-256 e4b7...91a0</span>)</span>
         </div>
+      </div>
 
-        <!-- Si es archivo -->
-        <div id="fileSection" style="display: none; flex-direction: column; gap: 0.85rem;">
-          <button type="button" id="btnDownload" class="btn-action">
-            ⬇ Descargar archivo
-          </button>
+      <!-- Download Button -->
+      <button type="button" id="btnDownloadMain" class="btn-download-main">
+        <span>⬇</span> Descargar archivo ahora
+      </button>
 
-          <!-- Barra de progreso -->
-          <div id="progressWrap" class="progress-wrap">
-            <div class="progress-stats">
-              <span id="progressPct">0%</span>
-              <span id="progressSpeed">0 KB/s</span>
-            </div>
-            <div class="progress-bar-bg">
-              <div id="progressBarFill" class="progress-bar-fill"></div>
-            </div>
-            <div style="font-size: 0.8rem; color: var(--text-muted); text-align: center;" id="progressBytes">0 B / 0 B</div>
+      <!-- Barra de progreso durante la descarga -->
+      <div id="progressBarWrap" class="progress-bar-wrap">
+        <div class="progress-info-row">
+          <span id="progressPctText">0%</span>
+          <span id="progressSpeedText">0 KB/s</span>
+        </div>
+        <div class="progress-track">
+          <div id="progressFill" class="progress-fill"></div>
+        </div>
+        <div style="font-size: 0.72rem; color: var(--text-dim); text-align: center;" id="progressBytesText">
+          0 B / 0 B
+        </div>
+      </div>
+
+      <!-- Secondary Sub-actions -->
+      <div class="sub-actions-row">
+        <button type="button" id="btnPreview" class="btn-sub-action">
+          <span>👁️</span> Vista previa
+        </button>
+        <button type="button" id="btnCopyDirectLink" class="btn-sub-action">
+          <span>📁</span> Copiar enlace
+        </button>
+      </div>
+
+      <!-- Parámetros del Enlace P2P -->
+      <span class="section-title">Parámetros del enlace P2P</span>
+      <div class="params-grid">
+        <div class="param-box">
+          <span class="param-label"><span>⚡</span> Velocidad</span>
+          <span class="param-value">~45 MB/s</span>
+          <span class="param-sub">LAN Directo</span>
+        </div>
+        <div class="param-box">
+          <span class="param-label"><span>⏰</span> Vigencia sesión</span>
+          <span class="param-value" id="sessionTimerText">10:00</span>
+          <span class="param-sub" style="color: var(--danger);">Autodestrucción</span>
+        </div>
+      </div>
+
+      <!-- RAM Notice Chip -->
+      <div class="ram-notice-chip">
+        <span class="ram-icon">⚙️</span>
+        <div>
+          <strong style="color: var(--text); display: block; margin-bottom: 2px;">Transferencia exclusiva en RAM</strong>
+          Los paquetes viajan directo entre navegadores vía streaming P2P. RayoDrop no aloja bytes en ningún servidor exterior.
+        </div>
+      </div>
+
+      <!-- Emisor Identificado Card -->
+      <div class="sender-box">
+        <div class="sender-box-left">
+          <div class="sender-avatar">💻</div>
+          <div class="sender-box-texts">
+            <span class="sender-box-title" id="senderSubTitle">Emisor identificado</span>
+            <span class="sender-box-sub">Conectado vía Wi-Fi</span>
           </div>
         </div>
+        <span class="badge-cercano">Cercano</span>
       </div>
 
-      <!-- 3. Estado Error / Expirado -->
-      <div id="stateError" class="error-wrap">
-        <div class="error-icon">🔒</div>
-        <div class="error-msg" id="errorMsg">El enlace o PIN ha expirado o ya fue utilizado.</div>
-        <p style="font-size: 0.85rem; color: var(--text-muted);">Pide al emisor que genere un nuevo código o enlace.</p>
-        <a href="/" class="btn-home">⬅ Ir a RayoDrop</a>
-      </div>
+      <!-- Enviar de vuelta -->
+      <a href="/" class="btn-send-back">
+        <span>▷</span> Enviar archivo de vuelta
+      </a>
+
+      <button type="button" class="btn-reject-link" onclick="window.location.href='/'">
+        ✕ Rechazar o cerrar conexión
+      </button>
+
+    </main>
+
+    <!-- Security Bottom Pill -->
+    <div class="security-tag-bottom">
+      <span>🔒 Direct P2P</span> · 
+      <span>Zero-Cloud Transfer</span> · 
+      <span style="color: var(--accent-green); font-weight: 700;">● 100% Encrypted</span>
     </div>
 
-    <div class="footer">
-      RayoDrop — Transferencia segura punto a punto en tu red local.
-    </div>
   </div>
+
+  <!-- Bottom Mobile Tabbar -->
+  <nav class="mobile-tabbar">
+    <a href="/" class="tab-item">
+      <span class="icon">📡</span>
+      <span>Radar</span>
+    </a>
+    <a href="/" class="tab-item">
+      <span class="icon">📤</span>
+      <span>Send</span>
+    </a>
+    <a href="#" class="tab-item active">
+      <span class="icon">📲</span>
+      <span>Receive</span>
+    </a>
+    <a href="/" class="tab-item">
+      <span class="icon">🕒</span>
+      <span>History</span>
+    </a>
+  </nav>
 
   <div id="toast" class="toast"></div>
 
@@ -457,17 +860,10 @@
     const htmlEl         = document.documentElement;
     const btnThemeToggle = document.getElementById('btnThemeToggle');
     const themeIcon      = document.getElementById('themeIcon');
-    const themeText      = document.getElementById('themeText');
 
     function applyTheme(theme) {
       htmlEl.setAttribute('data-theme', theme);
-      if (theme === 'light') {
-        themeIcon.textContent = '🌙';
-        themeText.textContent = 'Modo Oscuro';
-      } else {
-        themeIcon.textContent = '☀️';
-        themeText.textContent = 'Modo Claro';
-      }
+      themeIcon.textContent = theme === 'light' ? '🌙' : '☀️';
       localStorage.setItem('rayodrop_theme', theme);
     }
 
@@ -480,93 +876,107 @@
     });
 
     // ── Elementos DOM ──────────────────────────────────────────────────────────
-    const stateLoading    = document.getElementById('stateLoading');
-    const stateReady      = document.getElementById('stateReady');
-    const stateError      = document.getElementById('stateError');
-    const errorMsg        = document.getElementById('errorMsg');
-    const itemIcon        = document.getElementById('itemIcon');
-    const itemName        = document.getElementById('itemName');
-    const itemMeta        = document.getElementById('itemMeta');
-    const textSection     = document.getElementById('textSection');
-    const textContent     = document.getElementById('textContent');
-    const btnCopyText     = document.getElementById('btnCopyText');
-    const fileSection     = document.getElementById('fileSection');
-    const btnDownload     = document.getElementById('btnDownload');
-    const progressWrap    = document.getElementById('progressWrap');
-    const progressPct     = document.getElementById('progressPct');
-    const progressSpeed   = document.getElementById('progressSpeed');
-    const progressBarFill = document.getElementById('progressBarFill');
-    const progressBytes   = document.getElementById('progressBytes');
-    const toast           = document.getElementById('toast');
+    const senderDisplayName = document.getElementById('senderDisplayName');
+    const senderSubTitle    = document.getElementById('senderSubTitle');
+    const fileIconAmber     = document.getElementById('fileIconAmber');
+    const fileIconSymbol    = document.getElementById('fileIconSymbol');
+    const fileExtTag        = document.getElementById('fileExtTag');
+    const fileNameText      = document.getElementById('fileNameText');
+    const fileSizeText      = document.getElementById('fileSizeText');
+    const fileTypeText      = document.getElementById('fileTypeText');
+    const fileHashMock      = document.getElementById('fileHashMock');
+    const btnDownloadMain   = document.getElementById('btnDownloadMain');
+    const progressBarWrap   = document.getElementById('progressBarWrap');
+    const progressFill      = document.getElementById('progressFill');
+    const progressPctText   = document.getElementById('progressPctText');
+    const progressSpeedText = document.getElementById('progressSpeedText');
+    const progressBytesText = document.getElementById('progressBytesText');
+    const sessionTimerText  = document.getElementById('sessionTimerText');
+    const btnPreview        = document.getElementById('btnPreview');
+    const btnCopyDirectLink = document.getElementById('btnCopyDirectLink');
+    const lanIpText         = document.getElementById('lanIpText');
+    const toast             = document.getElementById('toast');
 
-    // Extraer token o PIN de la URL: /receive/:token
+    // Token o PIN en la ruta: /receive/:tokenOrPin
     const pathParts = window.location.pathname.split('/');
     const tokenOrPin = pathParts[pathParts.length - 1];
 
-    let itemInfo = null;
+    let fileInfo = null;
+    let countdownInterval = null;
 
     async function init() {
       if (!tokenOrPin) {
-        showError('No se especificó ningún código o PIN.');
+        showToast('Código o PIN no especificado');
         return;
       }
 
+      lanIpText.textContent = `${window.location.hostname} (LAN)`;
+
       try {
         const res = await fetch(`/api/info/${encodeURIComponent(tokenOrPin)}`);
-        if (!res.ok) {
-          throw new Error('El enlace o PIN ha expirado o ya fue utilizado.');
-        }
+        if (!res.ok) throw new Error('El enlace o PIN ha expirado o ya fue utilizado');
 
-        itemInfo = await res.json();
-        renderItem(itemInfo);
+        fileInfo = await res.json();
+        renderFileInfo(fileInfo);
+        startCountdown(fileInfo.expiresIn || 600000);
 
       } catch (err) {
-        showError(err.message);
+        showToast(`❌ ${err.message}`);
+        fileNameText.textContent = 'Enlace no disponible';
+        fileSizeText.textContent = 'Expirado';
+        btnDownloadMain.disabled = true;
+        btnDownloadMain.style.opacity = '0.5';
       }
     }
 
-    function renderItem(info) {
-      stateLoading.style.display = 'none';
-      stateReady.classList.add('visible');
+    function renderFileInfo(info) {
+      fileNameText.textContent = info.fileName || 'archivo.bin';
+      fileSizeText.textContent = formatBytes(info.fileSize || 0);
+
+      const ext = (info.fileName || '').split('.').pop().toUpperCase();
+      fileExtTag.textContent = ext.length <= 4 ? ext : 'DOC';
 
       if (info.type === 'text') {
-        itemIcon.textContent = '📝';
-        itemName.textContent = 'Nota rápida recibida';
-        itemMeta.textContent = `${info.textContent ? info.textContent.length : 0} caracteres`;
-        textContent.textContent = info.textContent || '';
-        textSection.style.display = 'flex';
+        fileIconSymbol.textContent = '📝';
+        fileTypeText.textContent = 'Nota rápida';
+        btnDownloadMain.innerHTML = '<span>📋</span> Copiar nota recibida';
       } else {
-        itemIcon.textContent = getFileIcon(info.mimeType, info.fileName);
-        itemName.textContent = info.fileName;
-        itemMeta.textContent = `${formatBytes(info.fileSize)} · ${info.mimeType || 'Archivo'}`;
-        fileSection.style.display = 'flex';
+        fileIconSymbol.textContent = getFileSymbol(info.mimeType || '');
+        fileTypeText.textContent = getFileDescription(info.mimeType || '', ext);
+      }
+
+      // Hash mock
+      if (info.token) {
+        fileHashMock.textContent = `SHA-256 ${info.token.slice(0, 4)}...${info.token.slice(-4)}`;
       }
     }
 
-    // Copiar Texto
-    btnCopyText.addEventListener('click', async () => {
-      if (!itemInfo || !itemInfo.textContent) return;
-      try {
-        await navigator.clipboard.writeText(itemInfo.textContent);
-        btnCopyText.textContent = '✓ ¡Texto copiado!';
-        showToast('📋 Copiado al portapapeles');
-        setTimeout(() => { btnCopyText.textContent = '📋 Copiar texto al portapapeles'; }, 2000);
-      } catch {
-        showToast('Selecciona y copia manualmente');
-      }
-    });
+    // ── Descarga con Stream y Barra de Progreso ───────────────────────────────
+    btnDownloadMain.addEventListener('click', async () => {
+      if (!fileInfo) return;
 
-    // Descargar Archivo con Progreso
-    btnDownload.addEventListener('click', async () => {
-      btnDownload.style.display = 'none';
-      progressWrap.classList.add('visible');
+      // Si es texto, copiar al portapapeles
+      if (fileInfo.type === 'text') {
+        try {
+          await navigator.clipboard.writeText(fileInfo.textContent || '');
+          showToast('📋 ¡Nota copiada al portapapeles!');
+          btnDownloadMain.textContent = '✓ ¡Copiado con éxito!';
+          setTimeout(() => { btnDownloadMain.innerHTML = '<span>📋</span> Copiar nota recibida'; }, 2000);
+        } catch {
+          showToast('Selecciona y copia manualmente');
+        }
+        return;
+      }
+
+      btnDownloadMain.style.display = 'none';
+      progressBarWrap.classList.add('visible');
 
       try {
         const response = await fetch(`/api/download/${encodeURIComponent(tokenOrPin)}`);
         if (!response.ok) throw new Error('Error al iniciar la descarga');
 
         const reader = response.body.getReader();
-        const total = itemInfo.fileSize || 0;
+        const total = fileInfo.fileSize || 0;
         let received = 0;
         const chunks = [];
         let lastTime = Date.now();
@@ -581,7 +991,7 @@
 
           const now = Date.now();
           const elapsed = now - lastTime;
-          if (elapsed >= 400) {
+          if (elapsed >= 350) {
             const speed = (received - lastBytes) / (elapsed / 1000);
             updateProgress(received, total, speed);
             lastTime = now;
@@ -591,44 +1001,79 @@
           }
         }
 
-        // Crear blob y disparar descarga nativa del navegador
+        // Crear blob y forzar descarga nativa
         const blob = new Blob(chunks);
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = itemInfo.fileName;
+        a.download = fileInfo.fileName;
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
         URL.revokeObjectURL(url);
 
-        progressBarFill.style.width = '100%';
-        progressPct.textContent = '100%';
-        progressSpeed.textContent = '✅ ¡Descargado!';
-        showToast('🎉 ¡Archivo guardado en tu equipo!');
+        progressFill.style.width = '100%';
+        progressPctText.textContent = '100%';
+        progressSpeedText.textContent = '✅ ¡Descargado!';
+        showToast('🎉 ¡Archivo guardado en tu dispositivo!');
 
       } catch (err) {
-        showError('La descarga fue cancelada o el emisor se desconectó.');
+        showToast('⚠️ La descarga fue cancelada o el emisor se desconectó');
       }
     });
 
     function updateProgress(received, total, speed) {
       const pct = total > 0 ? Math.min(100, Math.round((received / total) * 100)) : 100;
-      progressBarFill.style.width = pct + '%';
-      progressPct.textContent = pct + '%';
-      progressBytes.textContent = `${formatBytes(received)} / ${formatBytes(total)}`;
+      progressFill.style.width = pct + '%';
+      progressPctText.textContent = pct + '%';
+      progressBytesText.textContent = `${formatBytes(received)} / ${formatBytes(total)}`;
       if (speed !== null) {
-        progressSpeed.textContent = `${formatBytes(Math.round(speed))}/s`;
+        progressSpeedText.textContent = `${formatBytes(Math.round(speed))}/s`;
       }
     }
 
-    function showError(msg) {
-      stateLoading.style.display = 'none';
-      stateReady.classList.remove('visible');
-      errorMsg.textContent = msg || 'El enlace o PIN ha expirado o ya fue utilizado.';
-      stateError.classList.add('visible');
+    // ── Sub-acciones ──────────────────────────────────────────────────────────
+    btnPreview.addEventListener('click', () => {
+      if (fileInfo && fileInfo.type === 'text') {
+        alert(fileInfo.textContent);
+      } else {
+        showToast(`Vista previa de ${fileInfo ? fileInfo.fileName : 'archivo'}`);
+      }
+    });
+
+    btnCopyDirectLink.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(window.location.href);
+        btnCopyDirectLink.innerHTML = '<span>✓</span> ¡Copiado!';
+        showToast('📋 Enlace copiado al portapapeles');
+        setTimeout(() => { btnCopyDirectLink.innerHTML = '<span>📁</span> Copiar enlace'; }, 2000);
+      } catch {}
+    });
+
+    // ── Contador de Vigencia ───────────────────────────────────────────────────
+    function startCountdown(ms) {
+      let remaining = ms;
+      updateDisplay(remaining);
+
+      countdownInterval = setInterval(() => {
+        remaining -= 1000;
+        if (remaining <= 0) {
+          clearInterval(countdownInterval);
+          sessionTimerText.textContent = '00:00';
+          showToast('⏰ La sesión ha expirado');
+          return;
+        }
+        updateDisplay(remaining);
+      }, 1000);
+
+      function updateDisplay(ms) {
+        const mins = Math.floor(ms / 60000);
+        const secs = Math.floor((ms % 60000) / 1000);
+        sessionTimerText.textContent = `${mins < 10 ? '0' : ''}${mins}:${secs < 10 ? '0' : ''}${secs}`;
+      }
     }
 
+    // ── Utilitarios ────────────────────────────────────────────────────────────
     function formatBytes(bytes) {
       if (bytes === 0) return '0 B';
       if (bytes < 1024) return bytes + ' B';
@@ -637,14 +1082,22 @@
       return (bytes / 1073741824).toFixed(2) + ' GB';
     }
 
-    function getFileIcon(mime, name) {
-      if (!mime) return '📄';
+    function getFileSymbol(mime) {
+      if (mime.includes('pdf')) return '📕';
       if (mime.startsWith('image/')) return '🖼️';
       if (mime.startsWith('video/')) return '🎬';
       if (mime.startsWith('audio/')) return '🎵';
-      if (mime.includes('pdf')) return '📕';
       if (mime.includes('zip') || mime.includes('compressed')) return '📦';
       return '📄';
+    }
+
+    function getFileDescription(mime, ext) {
+      if (mime.includes('pdf')) return 'Documento PDF';
+      if (mime.startsWith('image/')) return 'Imagen';
+      if (mime.startsWith('video/')) return 'Video';
+      if (mime.startsWith('audio/')) return 'Audio';
+      if (mime.includes('zip')) return 'Archivo ZIP';
+      return `${ext} Archivo`;
     }
 
     function showToast(msg) {

@@ -6,7 +6,12 @@
 ---
 
 <p align="center">
-  <img src="docs/screenshots/rayodrop-dashboard.jpg" alt="RayoDrop Dashboard" width="100%" style="border-radius: 16px; box-shadow: 0 16px 36px rgba(0,0,0,0.4);" />
+  <img src="docs/screenshots/rayodrop-dashboard.jpg" alt="RayoDrop Dashboard Emisor" width="68%" style="border-radius: 14px; vertical-align: middle; box-shadow: 0 16px 36px rgba(0,0,0,0.4);" />
+  &nbsp;
+  <img src="docs/screenshots/rayodrop-mobile-receive.jpg" alt="RayoDrop Móvil Receptor" width="28%" style="border-radius: 14px; vertical-align: middle; box-shadow: 0 16px 36px rgba(0,0,0,0.4);" />
+</p>
+<p align="center">
+  <em>Izquierda: Dashboard de escritorio (Emisor con detección Wi-Fi, QR y PIN) &nbsp;|&nbsp; Derecha: Vista móvil responsiva (Receptor)</em>
 </p>
 
 ---
@@ -113,7 +118,8 @@ P2P/
 ├── test_phase3.js             # Suite de pruebas de seguridad y memoria (Fase 3)
 ├── docs/
 │   └── screenshots/
-│       └── rayodrop-dashboard.jpg  # Captura del dashboard completo
+│       ├── rayodrop-dashboard.jpg      # Captura del dashboard de escritorio
+│       └── rayodrop-mobile-receive.jpg  # Captura de la vista móvil receptora
 ├── lib/
 │   ├── network.js             # Detección de IP local LAN IPv4 (RFC 1918)
 │   └── tokenStore.js          # Almacenamiento efímero de tokens y alias PIN en RAM
