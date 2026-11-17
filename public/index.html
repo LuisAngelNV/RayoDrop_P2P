@@ -3,538 +3,829 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>RayoDrop ⚡ — Envíos rápidos en tu red local</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%2306b6d4'/%3E%3Cstop offset='100%25' stop-color='%2310b981'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpolygon points='18,2 7,18 15,18 13,30 25,14 17,14' fill='url(%23g)'/%3E%3C/svg%3E">
+  <title>RayoDrop P2P — Transferencia en red local</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpolygon points='18,2 7,18 15,18 13,30 25,14 17,14' fill='%2310b981'/%3E%3C/svg%3E">
   <script src="/qr.js"></script>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
     :root {
-      --bg:             #080d1a;
-      --bg-card:        rgba(15, 23, 42, 0.75);
-      --bg-card-sub:    rgba(30, 41, 59, 0.5);
+      --bg-body:        #060c18;
+      --bg-surface:     #0c1527;
+      --bg-card:        rgba(15, 25, 45, 0.7);
+      --bg-card-inner:  rgba(20, 32, 56, 0.5);
       --border:         rgba(255, 255, 255, 0.08);
-      --border-focus:   #06b6d4;
+      --border-cyan:    rgba(6, 182, 212, 0.35);
       --accent-cyan:    #06b6d4;
       --accent-green:   #10b981;
+      --accent-cyan-bg: rgba(6, 182, 212, 0.12);
       --accent-gradient:linear-gradient(135deg, #06b6d4, #10b981);
       --text:           #f8fafc;
       --text-muted:     #94a3b8;
       --text-dim:       #64748b;
       --danger:         #f43f5e;
-      --radius:         20px;
-      --radius-sm:      12px;
-      --shadow:         0 20px 40px -15px rgba(0, 0, 0, 0.6);
-      --glass-blur:     blur(16px);
+      --radius-xl:      24px;
+      --radius-lg:      16px;
+      --radius-md:      12px;
+      --radius-sm:      8px;
+      --shadow-card:    0 16px 36px -10px rgba(0, 0, 0, 0.55);
+      --font-mono:      ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     }
 
     [data-theme="light"] {
-      --bg:             #f1f5f9;
-      --bg-card:        rgba(255, 255, 255, 0.85);
-      --bg-card-sub:    rgba(241, 245, 249, 0.8);
+      --bg-body:        #f1f5f9;
+      --bg-surface:     #ffffff;
+      --bg-card:        rgba(255, 255, 255, 0.9);
+      --bg-card-inner:  rgba(241, 245, 249, 0.9);
       --border:         rgba(0, 0, 0, 0.08);
-      --border-focus:   #0284c7;
+      --border-cyan:    rgba(6, 182, 212, 0.4);
       --text:           #0f172a;
       --text-muted:     #475569;
       --text-dim:       #94a3b8;
-      --shadow:         0 20px 40px -15px rgba(0, 0, 0, 0.1);
+      --shadow-card:    0 16px 36px -10px rgba(0, 0, 0, 0.08);
     }
 
     body {
       min-height: 100vh;
-      background: var(--bg);
+      background: var(--bg-body);
       background-image: 
-        radial-gradient(circle at 15% 15%, rgba(6, 182, 212, 0.08) 0%, transparent 40%),
-        radial-gradient(circle at 85% 85%, rgba(16, 185, 129, 0.08) 0%, transparent 40%);
+        radial-gradient(circle at 10% 10%, rgba(6, 182, 212, 0.06) 0%, transparent 45%),
+        radial-gradient(circle at 90% 90%, rgba(16, 185, 129, 0.06) 0%, transparent 45%);
       color: var(--text);
       font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       display: flex;
       flex-direction: column;
       align-items: center;
-      justify-content: center;
-      padding: 1.5rem 1rem;
+      padding: 1.25rem 1rem 3rem;
       transition: background 0.3s ease, color 0.3s ease;
     }
 
-    /* ── Top Bar (Theme switch) ────────────────────────────────────────────── */
-    .top-bar {
+    /* ── App Layout Container ─────────────────────────────────────────────── */
+    .app-wrap {
       width: 100%;
-      max-width: 520px;
+      max-width: 980px;
       display: flex;
-      justify-content: flex-end;
-      margin-bottom: 0.5rem;
+      flex-direction: column;
+      gap: 1.5rem;
     }
 
-    .btn-theme {
+    /* ── Top Navbar ───────────────────────────────────────────────────────── */
+    .navbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .nav-brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .brand-icon-box {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: rgba(6, 182, 212, 0.15);
+      border: 1px solid var(--border-cyan);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent-cyan);
+      font-size: 1.3rem;
+    }
+
+    .brand-texts {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .brand-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .brand-title {
+      font-size: 1.2rem;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+      color: var(--text);
+    }
+
+    .brand-badge {
+      font-size: 0.65rem;
+      font-weight: 700;
+      padding: 0.15rem 0.45rem;
+      background: rgba(6, 182, 212, 0.2);
+      color: var(--accent-cyan);
+      border-radius: 4px;
+      letter-spacing: 0.5px;
+    }
+
+    .brand-sub {
+      font-size: 0.75rem;
+      color: var(--text-dim);
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      background: rgba(15, 23, 42, 0.6);
+      padding: 0.3rem;
+      border-radius: 9999px;
+      border: 1px solid var(--border);
+    }
+
+    .nav-pill {
+      padding: 0.45rem 1rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+      border-radius: 9999px;
+      color: var(--text-muted);
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all 0.2s;
+    }
+
+    .nav-pill.active, .nav-pill:hover {
+      background: var(--bg-card);
+      color: var(--accent-cyan);
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: rgba(16, 185, 129, 0.1);
+      border: 1px solid rgba(16, 185, 129, 0.25);
+      padding: 0.4rem 0.85rem;
+      border-radius: 9999px;
+    }
+
+    .dot-pulse {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent-green);
+      box-shadow: 0 0 8px var(--accent-green);
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(1.2); }
+    }
+
+    .btn-toggle-theme {
       background: var(--bg-card);
       border: 1px solid var(--border);
       color: var(--text);
       padding: 0.45rem 0.85rem;
       border-radius: 9999px;
       cursor: pointer;
-      font-size: 0.85rem;
-      display: flex;
-      align-items: center;
-      gap: 0.4rem;
-      backdrop-filter: var(--glass-blur);
-      transition: all 0.2s;
-    }
-
-    .btn-theme:hover {
-      border-color: var(--accent-cyan);
-      transform: translateY(-1px);
-    }
-
-    .container {
-      width: 100%;
-      max-width: 520px;
-      display: flex;
-      flex-direction: column;
-      gap: 1.25rem;
-    }
-
-    /* ── Header ───────────────────────────────────────────────────────────── */
-    .header {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      text-align: center;
-      gap: 0.35rem;
-    }
-
-    .brand-wrap {
-      display: flex;
-      align-items: center;
-      gap: 0.75rem;
-    }
-
-    .brand-logo {
-      width: 44px;
-      height: 44px;
-      border-radius: 14px;
-      background: var(--accent-gradient);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      box-shadow: 0 8px 20px -4px rgba(6, 182, 212, 0.4);
-    }
-
-    .brand-logo svg {
-      width: 26px;
-      height: 26px;
-      fill: #ffffff;
-    }
-
-    .header h1 {
-      font-size: 1.85rem;
-      font-weight: 800;
-      letter-spacing: -0.5px;
-      background: var(--accent-gradient);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      background-clip: text;
-    }
-
-    .header p {
-      font-size: 0.9rem;
-      color: var(--text-muted);
-      max-width: 420px;
-    }
-
-    /* ── Card ─────────────────────────────────────────────────────────────── */
-    .card {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 1.75rem;
-      box-shadow: var(--shadow);
-      backdrop-filter: var(--glass-blur);
-      -webkit-backdrop-filter: var(--glass-blur);
-      display: flex;
-      flex-direction: column;
-      gap: 1.25rem;
-      position: relative;
-    }
-
-    /* ── Tabs (Archivo vs Texto) ──────────────────────────────────────────── */
-    .tabs {
-      display: flex;
-      background: var(--bg-card-sub);
-      padding: 0.3rem;
-      border-radius: var(--radius-sm);
-      border: 1px solid var(--border);
-      gap: 0.25rem;
-    }
-
-    .tab-btn {
-      flex: 1;
-      padding: 0.55rem;
-      border: none;
-      background: transparent;
-      color: var(--text-muted);
-      font-size: 0.9rem;
+      font-size: 0.8rem;
       font-weight: 600;
-      border-radius: 8px;
-      cursor: pointer;
       display: flex;
       align-items: center;
-      justify-content: center;
       gap: 0.4rem;
       transition: all 0.2s;
     }
 
-    .tab-btn.active {
-      background: var(--bg-card);
-      color: var(--text);
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+    .btn-toggle-theme:hover {
+      border-color: var(--accent-cyan);
     }
 
-    .tab-pane {
-      display: none;
-      flex-direction: column;
-      gap: 1rem;
-    }
-
-    .tab-pane.active {
-      display: flex;
-    }
-
-    /* ── Drop Zone ────────────────────────────────────────────────────────── */
-    .drop-zone {
-      border: 2px dashed var(--border);
-      border-radius: var(--radius-sm);
-      padding: 2.25rem 1.25rem;
-      text-align: center;
-      cursor: pointer;
-      transition: all 0.25s ease;
-      background: rgba(6, 182, 212, 0.02);
+    /* ── Header Hero ──────────────────────────────────────────────────────── */
+    .hero {
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 0.75rem;
+      text-align: center;
+      gap: 0.5rem;
+      margin-top: 0.5rem;
     }
 
-    .drop-zone:hover, .drop-zone.dragover {
-      border-color: var(--accent-cyan);
-      background: rgba(6, 182, 212, 0.08);
-      transform: translateY(-2px);
-    }
-
-    .drop-zone .icon {
-      font-size: 2.75rem;
-      line-height: 1;
-    }
-
-    .drop-zone h3 {
-      font-size: 1.05rem;
-      font-weight: 600;
-    }
-
-    .drop-zone p {
-      font-size: 0.85rem;
-      color: var(--text-muted);
-    }
-
-    .btn-select {
+    .hero-pill {
       display: inline-flex;
       align-items: center;
       gap: 0.4rem;
-      padding: 0.65rem 1.35rem;
-      background: var(--accent-gradient);
-      color: #fff;
-      font-weight: 600;
-      font-size: 0.9rem;
-      border: none;
-      border-radius: 9999px;
-      cursor: pointer;
-      box-shadow: 0 4px 14px rgba(6, 182, 212, 0.35);
-      transition: opacity 0.2s, transform 0.2s;
-    }
-
-    .btn-select:hover {
-      opacity: 0.92;
-      transform: translateY(-1px);
-    }
-
-    /* ── Text Share View ──────────────────────────────────────────────────── */
-    .text-box {
-      width: 100%;
-      min-height: 120px;
-      max-height: 250px;
-      background: var(--bg-card-sub);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      padding: 0.85rem 1rem;
-      color: var(--text);
-      font-family: inherit;
-      font-size: 0.95rem;
-      resize: vertical;
-      outline: none;
-      transition: border-color 0.2s;
-    }
-
-    .text-box:focus {
-      border-color: var(--accent-cyan);
-    }
-
-    .btn-share-text {
-      padding: 0.75rem;
-      background: var(--accent-gradient);
-      color: #fff;
-      font-weight: 600;
-      font-size: 0.95rem;
-      border: none;
-      border-radius: var(--radius-sm);
-      cursor: pointer;
-      transition: opacity 0.2s;
-      box-shadow: 0 4px 14px rgba(16, 185, 129, 0.3);
-    }
-
-    .btn-share-text:hover {
-      opacity: 0.92;
-    }
-
-    /* ── Quick Receive PIN ────────────────────────────────────────────────── */
-    .receive-box {
-      border-top: 1px solid var(--border);
-      padding-top: 1.25rem;
-      display: flex;
-      flex-direction: column;
-      gap: 0.65rem;
-    }
-
-    .receive-header {
-      font-size: 0.85rem;
-      color: var(--text-muted);
-      text-align: center;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 0.35rem;
-    }
-
-    .receive-input-group {
-      display: flex;
-      gap: 0.5rem;
-    }
-
-    .pin-input {
-      flex: 1;
-      background: var(--bg-card-sub);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      padding: 0.7rem 1rem;
-      color: var(--text);
-      font-family: monospace;
-      font-size: 1.1rem;
-      font-weight: 700;
-      letter-spacing: 3px;
-      text-align: center;
-      outline: none;
-      transition: border-color 0.2s;
-    }
-
-    .pin-input:focus {
-      border-color: var(--accent-cyan);
-    }
-
-    .btn-receive {
-      padding: 0.7rem 1.35rem;
-      background: var(--bg-card-sub);
-      border: 1px solid var(--border);
+      background: rgba(6, 182, 212, 0.12);
+      border: 1px solid var(--border-cyan);
       color: var(--accent-cyan);
-      font-weight: 700;
-      border-radius: var(--radius-sm);
-      cursor: pointer;
-      transition: all 0.2s;
+      font-size: 0.7rem;
+      font-weight: 800;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      padding: 0.35rem 0.85rem;
+      border-radius: 9999px;
     }
 
-    .btn-receive:hover {
-      background: var(--accent-cyan);
-      color: #fff;
-      border-color: var(--accent-cyan);
+    .hero h2 {
+      font-size: 2.1rem;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      color: var(--text);
     }
 
-    /* ── Share Active View ────────────────────────────────────────────────── */
-    .share-view {
-      display: none;
+    .hero p {
+      font-size: 0.95rem;
+      color: var(--text-muted);
+      max-width: 580px;
+      line-height: 1.5;
+    }
+
+    /* ── Main Dashboard Shell ─────────────────────────────────────────────── */
+    .dashboard {
+      display: flex;
       flex-direction: column;
-      align-items: center;
-      gap: 1.15rem;
-      animation: fadeIn 0.3s ease;
+      gap: 1.5rem;
     }
 
-    .share-view.visible {
-      display: flex;
-    }
-
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(8px); }
-      to   { opacity: 1; transform: translateY(0); }
-    }
-
-    .item-badge {
-      width: 100%;
-      background: rgba(6, 182, 212, 0.08);
-      border: 1px solid rgba(6, 182, 212, 0.25);
-      border-radius: var(--radius-sm);
-      padding: 0.85rem 1rem;
+    /* ── Active File Card ─────────────────────────────────────────────────── */
+    .file-bar {
       display: flex;
       align-items: center;
-      gap: 0.85rem;
+      justify-content: space-between;
+      gap: 1rem;
+      background: var(--bg-card);
+      border: 1px solid var(--border-cyan);
+      border-radius: var(--radius-lg);
+      padding: 1rem 1.4rem;
+      box-shadow: var(--shadow-card);
+      backdrop-filter: blur(16px);
+      flex-wrap: wrap;
     }
 
-    .item-icon {
-      font-size: 1.8rem;
-    }
-
-    .item-details {
-      flex: 1;
+    .file-bar-left {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
       overflow: hidden;
     }
 
-    .item-name {
+    .file-type-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      background: rgba(244, 63, 94, 0.15);
+      border: 1px solid rgba(244, 63, 94, 0.3);
+      color: #f43f5e;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 0.85rem;
+      flex-shrink: 0;
+    }
+
+    .file-bar-info {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .file-bar-title-row {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+    }
+
+    .file-bar-name {
       font-weight: 700;
-      font-size: 0.95rem;
+      font-size: 1rem;
+      color: var(--text);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
 
-    .item-size {
-      font-size: 0.8rem;
-      color: var(--text-muted);
+    .file-badge-ready {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--accent-cyan);
+      background: rgba(6, 182, 212, 0.12);
+      padding: 0.15rem 0.55rem;
+      border-radius: 9999px;
     }
 
-    /* PIN Destacado */
-    .pin-card {
-      width: 100%;
-      background: linear-gradient(135deg, rgba(6, 182, 212, 0.12), rgba(16, 185, 129, 0.12));
-      border: 1px solid rgba(6, 182, 212, 0.35);
-      border-radius: var(--radius-sm);
-      padding: 0.9rem 1.25rem;
+    .file-bar-meta {
+      font-size: 0.8rem;
+      color: var(--text-dim);
+    }
+
+    .btn-cancel-file {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      transition: color 0.2s;
+    }
+
+    .btn-cancel-file:hover {
+      color: var(--danger);
+    }
+
+    /* ── Drop Zone Initial State (Cuando aún no hay archivo) ──────────────── */
+    .drop-card {
+      background: var(--bg-card);
+      border: 2px dashed var(--border);
+      border-radius: var(--radius-xl);
+      padding: 3rem 1.5rem;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.85rem;
+    }
+
+    .drop-card:hover, .drop-card.dragover {
+      border-color: var(--accent-cyan);
+      background: rgba(6, 182, 212, 0.05);
+      transform: translateY(-2px);
+    }
+
+    .drop-card .icon {
+      font-size: 3rem;
+      line-height: 1;
+    }
+
+    /* ── Two Columns Grid (Opción A vs Opción B) ──────────────────────────── */
+    .delivery-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.25fr;
+      gap: 1.25rem;
+    }
+
+    @media (max-width: 768px) {
+      .delivery-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card-panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xl);
+      padding: 1.75rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 1.25rem;
+      box-shadow: var(--shadow-card);
+      backdrop-filter: blur(16px);
+      position: relative;
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 0.75rem;
+    }
+
+    .panel-title-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+    }
+
+    .panel-tag {
+      font-size: 0.7rem;
+      font-weight: 800;
+      color: var(--accent-cyan);
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .panel-title {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .panel-sub {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      line-height: 1.4;
+      margin-top: 0.2rem;
+    }
+
+    .panel-top-badge {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      background: var(--bg-card-inner);
+      border: 1px solid var(--border);
+      padding: 0.35rem 0.65rem;
+      border-radius: 9999px;
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      white-space: nowrap;
+    }
+
+    /* ── Opción A (QR Content) ────────────────────────────────────────────── */
+    .qr-container-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem 0;
+    }
+
+    .qr-white-box {
+      background: #ffffff;
+      padding: 1rem;
+      border-radius: var(--radius-md);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .qr-center-logo {
+      position: absolute;
+      width: 32px;
+      height: 32px;
+      background: var(--accent-gradient);
+      border: 3px solid #ffffff;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-size: 0.9rem;
+      pointer-events: none;
+    }
+
+    .panel-footer-tags {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-top: 1px solid var(--border);
+      padding-top: 0.85rem;
+      font-size: 0.75rem;
+      color: var(--text-dim);
+    }
+
+    /* ── Opción B (PIN y URL Content) ─────────────────────────────────────── */
+    .pin-section {
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+
+    .pin-label-row {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+
+    .pin-code-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 1rem;
-      position: relative;
-      overflow: hidden;
-    }
-
-    .pin-card::before {
-      content: '';
-      position: absolute;
-      left: 0; top: 0; bottom: 0;
-      width: 4px;
-      background: var(--accent-gradient);
-    }
-
-    .pin-info {
-      display: flex;
-      flex-direction: column;
-    }
-
-    .pin-info span {
-      font-size: 0.75rem;
-      color: var(--text-muted);
-      text-transform: uppercase;
-      font-weight: 700;
-      letter-spacing: 0.5px;
-    }
-
-    .pin-code {
-      font-size: 1.75rem;
-      font-weight: 800;
-      color: var(--accent-green);
-      letter-spacing: 4px;
-      font-family: monospace;
-    }
-
-    .btn-copy-pin {
-      padding: 0.5rem 0.9rem;
-      background: var(--bg-card);
+      background: var(--bg-card-inner);
       border: 1px solid var(--border);
-      border-radius: 8px;
+      border-radius: var(--radius-md);
+      padding: 0.85rem 1.25rem;
+    }
+
+    .pin-digits {
+      font-size: 2.2rem;
+      font-weight: 900;
+      color: var(--accent-green);
+      letter-spacing: 6px;
+      font-family: var(--font-mono);
+      line-height: 1;
+    }
+
+    .btn-pin-copy {
+      padding: 0.55rem 1rem;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
       color: var(--text);
+      font-weight: 700;
       font-size: 0.85rem;
-      font-weight: 600;
       cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
       transition: all 0.2s;
     }
 
-    .btn-copy-pin:hover {
+    .btn-pin-copy:hover {
+      background: rgba(255, 255, 255, 0.16);
       border-color: var(--accent-green);
       color: var(--accent-green);
     }
 
-    .qr-box {
-      background: #ffffff;
-      padding: 0.85rem;
-      border-radius: var(--radius-sm);
-      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+    .url-section {
       display: flex;
-      align-items: center;
-      justify-content: center;
+      flex-direction: column;
+      gap: 0.4rem;
     }
 
-    .link-group {
-      width: 100%;
+    .url-header-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .url-input-wrap {
       display: flex;
       gap: 0.5rem;
     }
 
-    .link-input {
+    .url-input {
       flex: 1;
-      background: var(--bg-card-sub);
+      background: var(--bg-card-inner);
       border: 1px solid var(--border);
       border-radius: var(--radius-sm);
-      padding: 0.75rem 1rem;
+      padding: 0.65rem 0.9rem;
       color: var(--text);
-      font-family: monospace;
+      font-family: var(--font-mono);
       font-size: 0.85rem;
       outline: none;
     }
 
-    .btn-copy {
-      padding: 0.75rem 1.25rem;
-      background: var(--accent-gradient);
-      color: #fff;
+    .btn-url-copy {
+      padding: 0.65rem 1.2rem;
+      background: var(--accent-cyan);
+      color: #060c18;
       border: none;
       border-radius: var(--radius-sm);
-      font-weight: 600;
+      font-weight: 700;
+      font-size: 0.85rem;
       cursor: pointer;
       display: flex;
       align-items: center;
       gap: 0.4rem;
-      transition: opacity 0.2s;
       white-space: nowrap;
+      transition: opacity 0.2s;
     }
 
-    .btn-copy:hover {
-      opacity: 0.92;
+    .btn-url-copy:hover {
+      opacity: 0.9;
     }
 
-    .timer-pill {
-      font-size: 0.85rem;
-      color: var(--text-muted);
+    .links-note-row {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+      font-size: 0.8rem;
+    }
+
+    .link-test {
+      color: var(--text);
+      text-decoration: none;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      width: fit-content;
+    }
+
+    .link-test:hover {
+      color: var(--accent-cyan);
+    }
+
+    .note-wifi {
+      color: var(--text-dim);
       display: flex;
       align-items: center;
-      gap: 0.4rem;
+      gap: 0.35rem;
+    }
+
+    /* ── Bottom Section: Dispositivos detectados en tu Wi-Fi ──────────────── */
+    .peers-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xl);
+      padding: 1.5rem 1.75rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+      box-shadow: var(--shadow-card);
+      backdrop-filter: blur(16px);
+    }
+
+    .peers-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+
+    .peers-title-group {
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+    }
+
+    .peers-icon-wrap {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: rgba(6, 182, 212, 0.15);
+      border: 1px solid var(--border-cyan);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent-cyan);
+      font-size: 1.2rem;
+    }
+
+    .peers-titles {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .peers-title-row {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .peers-title {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .peers-count-badge {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--accent-cyan);
+      background: rgba(6, 182, 212, 0.15);
+      padding: 0.15rem 0.55rem;
+      border-radius: 9999px;
+    }
+
+    .peers-sub {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .btn-rescan {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 0.45rem 0.85rem;
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      transition: all 0.2s;
+    }
+
+    .btn-rescan:hover {
+      border-color: var(--accent-cyan);
+      color: var(--accent-cyan);
+    }
+
+    .peers-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 1rem;
+    }
+
+    .peer-item-card {
+      background: var(--bg-card-inner);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 1rem 1.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      transition: all 0.2s;
+    }
+
+    .peer-item-card:hover {
+      border-color: var(--border-cyan);
+      transform: translateY(-2px);
+    }
+
+    .peer-item-left {
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+      overflow: hidden;
+    }
+
+    .peer-item-icon {
+      font-size: 1.6rem;
+      line-height: 1;
+    }
+
+    .peer-item-texts {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .peer-item-name {
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .peer-item-sub {
+      font-size: 0.75rem;
+      color: var(--text-dim);
+      display: flex;
+      align-items: center;
+      gap: 0.3rem;
+    }
+
+    .btn-direct-send {
+      padding: 0.55rem 1rem;
+      background: rgba(16, 185, 129, 0.15);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      color: var(--accent-green);
+      font-weight: 700;
+      font-size: 0.85rem;
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      white-space: nowrap;
+      transition: all 0.2s;
+    }
+
+    .btn-direct-send:hover {
+      background: var(--accent-green);
+      color: #060c18;
+    }
+
+    .peers-empty-box {
+      padding: 2rem 1rem;
+      text-align: center;
+      color: var(--text-dim);
+      font-size: 0.9rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.5rem;
     }
 
     /* ── Progress Bar ─────────────────────────────────────────────────────── */
-    .transfer-progress {
-      width: 100%;
+    .transfer-modal-bar {
       display: none;
       flex-direction: column;
       gap: 0.5rem;
-      padding: 1rem;
-      background: rgba(16, 185, 129, 0.1);
+      background: rgba(16, 185, 129, 0.12);
       border: 1px solid rgba(16, 185, 129, 0.3);
-      border-radius: var(--radius-sm);
+      border-radius: var(--radius-md);
+      padding: 1rem;
     }
 
-    .transfer-progress.visible {
+    .transfer-modal-bar.visible {
       display: flex;
     }
 
@@ -552,35 +843,92 @@
       transition: width 0.1s linear;
     }
 
-    .progress-text {
+    /* ── Footer ───────────────────────────────────────────────────────────── */
+    .footer-bar {
       display: flex;
+      align-items: center;
       justify-content: space-between;
-      font-size: 0.85rem;
-      font-weight: 600;
-    }
-
-    .btn-cancel {
-      background: transparent;
-      border: 1px solid var(--border);
-      color: var(--danger);
-      padding: 0.65rem 1.25rem;
-      border-radius: var(--radius-sm);
-      cursor: pointer;
-      font-size: 0.85rem;
-      font-weight: 600;
-      transition: all 0.2s;
-    }
-
-    .btn-cancel:hover {
-      background: rgba(244, 63, 94, 0.1);
-      border-color: var(--danger);
-    }
-
-    .footer {
-      text-align: center;
       font-size: 0.8rem;
       color: var(--text-dim);
-      line-height: 1.5;
+      border-top: 1px solid var(--border);
+      padding-top: 1.25rem;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+
+    .footer-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      color: var(--text-dim);
+      opacity: 0.75;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    /* ── Direct Offer Modal (Aviso en receptor) ───────────────────────────── */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      z-index: 1000;
+    }
+
+    .modal-overlay.visible {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 440px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-cyan);
+      border-radius: var(--radius-xl);
+      padding: 2rem;
+      box-shadow: 0 24px 50px rgba(0, 0, 0, 0.8);
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+      text-align: center;
+      animation: modalPop 0.25s ease;
+    }
+
+    @keyframes modalPop {
+      from { transform: scale(0.92); opacity: 0; }
+      to   { transform: scale(1); opacity: 1; }
+    }
+
+    .modal-buttons {
+      display: flex;
+      gap: 0.75rem;
+    }
+
+    .btn-modal-accept {
+      flex: 1;
+      padding: 0.85rem;
+      background: var(--accent-gradient);
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.95rem;
+      border: none;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+    }
+
+    .btn-modal-reject {
+      padding: 0.85rem 1.25rem;
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      font-weight: 600;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
     }
 
     /* ── Toast ────────────────────────────────────────────────────────────── */
@@ -593,12 +941,12 @@
       border-radius: 10px;
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
       font-size: 0.9rem;
-      font-weight: 500;
+      font-weight: 600;
       opacity: 0;
       transform: translateY(12px);
       transition: all 0.25s ease;
       pointer-events: none;
-      z-index: 100;
+      z-index: 2000;
       border: 1px solid rgba(255, 255, 255, 0.1);
     }
 
@@ -610,124 +958,232 @@
 </head>
 <body>
 
-  <div class="top-bar">
-    <button type="button" id="btnThemeToggle" class="btn-theme" title="Cambiar tema">
-      <span id="themeIcon">☀️</span> <span id="themeText">Modo Claro</span>
-    </button>
-  </div>
-
-  <div class="container">
-    <div class="header">
-      <div class="brand-wrap">
-        <div class="brand-logo">
-          <svg viewBox="0 0 24 24">
-            <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
-          </svg>
+  <div class="app-wrap">
+    <!-- Navbar -->
+    <header class="navbar">
+      <div class="nav-brand">
+        <div class="brand-icon-box">⚡</div>
+        <div class="brand-texts">
+          <div class="brand-title-wrap">
+            <span class="brand-title">RayoDrop</span>
+            <span class="brand-badge">P2P</span>
+          </div>
+          <span class="brand-sub">Transferencia P2P en red local</span>
         </div>
-        <h1>RayoDrop</h1>
       </div>
-      <p>Pasa archivos y notas al instante a cualquier dispositivo en tu Wi-Fi</p>
+
+      <nav class="nav-links">
+        <button type="button" class="nav-pill active" onclick="location.reload()">Enviar archivos</button>
+        <button type="button" class="nav-pill" onclick="promptPinModal()">Recibir con PIN</button>
+        <button type="button" class="nav-pill" onclick="document.getElementById('peersSection').scrollIntoView({behavior:'smooth'})">Dispositivos cercanos</button>
+      </nav>
+
+      <div class="nav-actions">
+        <div class="status-badge">
+          <span class="dot-pulse"></span>
+          <span>En línea en red local (Wi-Fi)</span>
+        </div>
+        <button type="button" id="btnThemeToggle" class="btn-toggle-theme">
+          <span id="themeIcon">☀️</span> <span id="themeText">Modo Claro</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Hero Titles -->
+    <div class="hero">
+      <div class="hero-pill">
+        <span class="dot-pulse" style="width:6px;height:6px;"></span>
+        <span>Túnel P2P Activo · Canal Local</span>
+      </div>
+      <h2 id="heroMainTitle">¡Archivo listo para compartir!</h2>
+      <p id="heroMainSub">El archivo está en la memoria temporal de tu dispositivo. Elige la forma más cómoda para que el destinatario lo reciba al instante.</p>
     </div>
 
-    <div class="card">
-      <!-- Selector de pestañas: Archivo vs Texto -->
-      <div class="tabs" id="mainTabs">
-        <button type="button" class="tab-btn active" data-tab="tabFile">
-          📁 Enviar Archivo
-        </button>
-        <button type="button" class="tab-btn" data-tab="tabText">
-          📝 Enviar Texto / Enlace
-        </button>
-      </div>
+    <!-- Main Content Area -->
+    <main class="dashboard">
 
-      <!-- PESTAÑA 1: ARCHIVO -->
-      <div id="tabFile" class="tab-pane active">
-        <div id="dropZone" class="drop-zone">
-          <input type="file" id="fileInput" style="display: none;">
-          <div class="icon">📂</div>
-          <h3>Arrastra un archivo aquí</h3>
-          <p>o búscalo en tu explorador</p>
-          <button type="button" class="btn-select" onclick="document.getElementById('fileInput').click()">
-            Seleccionar archivo
-          </button>
-        </div>
-      </div>
-
-      <!-- PESTAÑA 2: TEXTO RÁPIDO -->
-      <div id="tabText" class="tab-pane">
-        <textarea id="textPayload" class="text-box" placeholder="Escribe o pega aquí una nota, contraseña, código o enlace..."></textarea>
-        <button type="button" id="btnShareText" class="btn-share-text">
-          🚀 Compartir texto ahora
+      <!-- 1. ZONA INICIAL: CARGA POR ARRASTRE (Se muestra antes de seleccionar archivo) -->
+      <div id="dropInitialCard" class="drop-card drop-zone" onclick="document.getElementById('fileInput').click()">
+        <input type="file" id="fileInput" style="display: none;">
+        <div class="icon">📂</div>
+        <h3 style="font-size: 1.2rem; font-weight: 700;">Arrastra un archivo aquí o haz clic para seleccionarlo</h3>
+        <p style="color: var(--text-muted); font-size: 0.9rem;">Transmite directo a cualquier móvil, tablet o PC en tu red Wi-Fi sin subirlo a la nube.</p>
+        <button type="button" class="btn-select" style="padding: 0.75rem 1.6rem; margin-top: 0.5rem;">
+          Elegir archivo desde tu equipo
         </button>
       </div>
 
-      <!-- SECCIÓN RÁPIDA: RECIBIR CON PIN -->
-      <div id="receiveBox" class="receive-box">
-        <div class="receive-header">
-          <span>📲</span> ¿Quieres recibir en esta PC?
-        </div>
-        <div class="receive-input-group">
-          <input type="text" id="inputPin" class="pin-input" placeholder="000 000" maxlength="6" inputmode="numeric">
-          <button type="button" id="btnGoPin" class="btn-receive">
-            Recibir
-          </button>
-        </div>
-      </div>
+      <!-- 2. VISTA ACTIVA: ARCHIVO SELECCIONADO Y DISPONIBLE -->
+      <div id="activeFileSection" style="display: none; flex-direction: column; gap: 1.5rem;">
 
-      <!-- VISTA COMPARTIENDO ACTIVO -->
-      <div id="shareView" class="share-view">
-        <div class="item-badge">
-          <div class="item-icon" id="itemIcon">📄</div>
-          <div class="item-details">
-            <div class="item-name" id="itemName">nombre</div>
-            <div class="item-size" id="itemSize">0 KB</div>
+        <!-- Barra de archivo seleccionado -->
+        <div class="file-bar">
+          <div class="file-bar-left">
+            <div class="file-type-icon" id="fileTypeIcon">PDF</div>
+            <div class="file-bar-info">
+              <div class="file-bar-title-row">
+                <span class="file-bar-name" id="displayFileName">documento.pdf</span>
+                <span class="file-badge-ready">● Listo para descargar</span>
+              </div>
+              <span class="file-bar-meta" id="displayFileMeta">0 KB · Sin compresión</span>
+            </div>
           </div>
-        </div>
-
-        <!-- PIN Corto para PC a PC -->
-        <div class="pin-card">
-          <div class="pin-info">
-            <span>Código PIN (Para PC a PC):</span>
-            <div class="pin-code" id="displayPin">------</div>
-          </div>
-          <button type="button" id="btnCopyPin" class="btn-copy-pin">📋 Copiar PIN</button>
-        </div>
-
-        <div class="qr-box qr-container" id="qrBox">
-          <!-- SVG QR dinámico -->
-        </div>
-
-        <div class="timer-pill">
-          <span>⏰ Enlace activo durante:</span>
-          <strong id="timerText">10:00</strong>
-        </div>
-
-        <div class="link-group">
-          <input type="text" id="shareUrl" class="link-input" readonly>
-          <button type="button" id="btnCopy" class="btn-copy">
-            Copiar enlace
+          <button type="button" id="btnCancelFile" class="btn-cancel-file">
+            ✕ Cancelar o cambiar archivo
           </button>
         </div>
 
-        <!-- Barra de progreso en vivo durante la transferencia -->
-        <div id="transferProgress" class="transfer-progress">
-          <div class="progress-text">
-            <span id="transferStatus">🚀 Transfiriendo archivo...</span>
-            <span id="transferPercent">0%</span>
+        <!-- Barra de progreso durante streaming en vivo -->
+        <div id="transferProgressBar" class="transfer-modal-bar">
+          <div style="display: flex; justify-content: space-between; font-size: 0.85rem; font-weight: 700;">
+            <span id="transferProgressTitle">🚀 Enviando archivo al receptor...</span>
+            <span id="transferProgressPct">0%</span>
           </div>
           <div class="progress-bar-bg">
             <div id="progressBarFill" class="progress-bar-fill"></div>
           </div>
         </div>
 
-        <button type="button" id="btnCancel" class="btn-cancel">
-          Compartir otro elemento / Cancelar
-        </button>
-      </div>
-    </div>
+        <!-- Rejilla en 2 Columnas (Opción A vs Opción B) -->
+        <div class="delivery-grid">
 
-    <div class="footer">
-      RayoDrop — Transferencia directa en red local. Sin servidores externos ni almacenamiento en disco.
+          <!-- OPCIÓN A: Celulares y Tablets -->
+          <div class="card-panel">
+            <div class="panel-header">
+              <div class="panel-title-wrap">
+                <span class="panel-tag">📲 Opción A</span>
+                <h3 class="panel-title">Celulares y Tablets</h3>
+                <p class="panel-sub">Abre la cámara nativa de tu teléfono para abrir el enlace sin instalar ninguna aplicación.</p>
+              </div>
+              <div class="panel-top-badge">
+                <span>⏰</span> <span id="countdownTimer">10:00</span>
+              </div>
+            </div>
+
+            <div class="qr-container-wrap">
+              <div class="qr-white-box qr-container" id="qrContainer">
+                <!-- SVG generado por qr.js -->
+                <div class="qr-center-logo">⚡</div>
+              </div>
+            </div>
+
+            <div class="panel-footer-tags">
+              <span>📱 iOS, Android o iPadOS</span>
+              <span style="color: var(--accent-cyan); font-weight: 600;">Reconoce auto-descarga</span>
+            </div>
+          </div>
+
+          <!-- OPCIÓN B: Otra Computadora o Navegador -->
+          <div class="card-panel">
+            <div class="panel-header">
+              <div class="panel-title-wrap">
+                <span class="panel-tag">💻 Opción B</span>
+                <h3 class="panel-title">Otra Computadora o Navegador</h3>
+                <p class="panel-sub">Conexión por código o URL sin necesidad de cámara</p>
+              </div>
+            </div>
+
+            <!-- PIN -->
+            <div class="pin-section">
+              <div class="pin-label-row">
+                <span>🔑 Código PIN de recepción</span>
+              </div>
+              <div class="pin-code-row">
+                <div class="pin-digits" id="displayPinDigits">--- ---</div>
+                <button type="button" id="btnCopyPin" class="btn-pin-copy">
+                  📋 Copiar PIN
+                </button>
+              </div>
+            </div>
+
+            <!-- URL de descarga directa -->
+            <div class="url-section">
+              <div class="url-header-row">
+                <span>Enlace de descarga en red local (LAN):</span>
+                <span style="color: var(--accent-green); font-weight: 600;">Puerto 3000 activo</span>
+              </div>
+              <div class="url-input-wrap">
+                <input type="text" id="directUrlInput" class="url-input" readonly>
+                <button type="button" id="btnCopyUrl" class="btn-url-copy">
+                  📋 Copiar enlace directo
+                </button>
+              </div>
+            </div>
+
+            <div class="links-note-row">
+              <a href="#" id="linkTestTab" target="_blank" class="link-test">
+                Abrir enlace de prueba en nueva pestaña ↗
+              </a>
+              <span class="note-wifi">
+                ℹ Los equipos deben estar en la misma red Wi-Fi
+              </span>
+            </div>
+
+            <div class="panel-footer-tags">
+              <span>🔒 Cifrado P2P en streaming</span>
+              <span style="color: var(--accent-green); font-weight: 600;">0 ms Cloud Overhead</span>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+
+      <!-- 3. SECCIÓN INFERIOR: DISPOSITIVOS DETECTADOS EN TU WI-FI -->
+      <section class="peers-card" id="peersSection">
+        <div class="peers-header">
+          <div class="peers-title-group">
+            <div class="peers-icon-wrap">@</div>
+            <div class="peers-titles">
+              <div class="peers-title-row">
+                <h3 class="peers-title">Dispositivos detectados en tu Wi-Fi</h3>
+                <span class="peers-count-badge" id="peersCountBadge">0 activos</span>
+              </div>
+              <span class="peers-sub">RayoDrop encontró receptores listos sin necesidad de ingresar PIN</span>
+            </div>
+          </div>
+          <button type="button" id="btnRescanPeers" class="btn-rescan">
+            ↻ Volver a escanear
+          </button>
+        </div>
+
+        <div class="peers-grid" id="peersGrid">
+          <!-- Dispositivos conectados en la misma red se renderizan aquí dinámicamente -->
+        </div>
+
+        <div id="peersEmptyBox" class="peers-empty-box">
+          <span style="font-size: 2rem;">📡</span>
+          <span>Buscando otros dispositivos en la red Wi-Fi...</span>
+          <span style="font-size: 0.8rem; color: var(--text-dim);">Abre RayoDrop en otro móvil o PC para que aparezca aquí automáticamente.</span>
+        </div>
+      </section>
+
+      <!-- Footer Info Bar -->
+      <div class="footer-bar">
+        <span>⚡ Transferencia ultra rápida punto a punto en tu red Wi-Fi. Sin límites de tamaño ni subida a la nube.</span>
+        <span style="color: var(--accent-green); font-weight: 700;">🛡️ 100% Privado & Seguro</span>
+      </div>
+
+      <div class="footer-meta">
+        <span>🔒 Conexión directa P2P · Sin servidores externos · Cero almacenamiento en disco</span>
+        <span>Zero-Disk Staging · Canal Local LAN</span>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- Modal para Oferta Directa Recibida ("Enviar Directo") -->
+  <div id="directOfferModal" class="modal-overlay">
+    <div class="modal-card">
+      <div style="font-size: 2.5rem;">📲</div>
+      <h3 style="font-size: 1.3rem; font-weight: 800;">¿Aceptar transferencia?</h3>
+      <p id="offerDescription" style="font-size: 0.95rem; color: var(--text-muted); line-height: 1.5;">
+        Un dispositivo cercano quiere enviarte un archivo.
+      </p>
+      <div class="modal-buttons">
+        <button type="button" id="btnRejectOffer" class="btn-modal-reject">Rechazar</button>
+        <button type="button" id="btnAcceptOffer" class="btn-modal-accept">Aceptar y Descargar</button>
+      </div>
     </div>
   </div>
 
@@ -763,102 +1219,214 @@
     });
 
     // ── Elementos DOM ──────────────────────────────────────────────────────────
-    const mainTabs        = document.getElementById('mainTabs');
-    const tabBtns         = document.querySelectorAll('.tab-btn');
-    const tabPanes        = document.querySelectorAll('.tab-pane');
-    const dropZone        = document.getElementById('dropZone');
-    const fileInput       = document.getElementById('fileInput');
-    const textPayload     = document.getElementById('textPayload');
-    const btnShareText    = document.getElementById('btnShareText');
-    const receiveBox      = document.getElementById('receiveBox');
-    const inputPin        = document.getElementById('inputPin');
-    const btnGoPin        = document.getElementById('btnGoPin');
-    const shareView       = document.getElementById('shareView');
-    const itemIcon        = document.getElementById('itemIcon');
-    const itemNameEl      = document.getElementById('itemName');
-    const itemSizeEl      = document.getElementById('itemSize');
-    const displayPin      = document.getElementById('displayPin');
-    const btnCopyPin      = document.getElementById('btnCopyPin');
-    const qrBox           = document.getElementById('qrBox');
-    const shareUrl        = document.getElementById('shareUrl');
-    const btnCopy         = document.getElementById('btnCopy');
-    const btnCancel       = document.getElementById('btnCancel');
-    const timerText       = document.getElementById('timerText');
-    const transferProgress= document.getElementById('transferProgress');
-    const transferStatus  = document.getElementById('transferStatus');
-    const transferPercent = document.getElementById('transferPercent');
-    const progressBarFill = document.getElementById('progressBarFill');
-    const toast           = document.getElementById('toast');
+    const dropInitialCard     = document.getElementById('dropInitialCard');
+    const fileInput           = document.getElementById('fileInput');
+    const activeFileSection   = document.getElementById('activeFileSection');
+    const heroMainTitle       = document.getElementById('heroMainTitle');
+    const heroMainSub         = document.getElementById('heroMainSub');
+    const fileTypeIcon        = document.getElementById('fileTypeIcon');
+    const displayFileName     = document.getElementById('displayFileName');
+    const displayFileMeta     = document.getElementById('displayFileMeta');
+    const btnCancelFile       = document.getElementById('btnCancelFile');
+    const countdownTimer      = document.getElementById('countdownTimer');
+    const qrContainer         = document.getElementById('qrContainer');
+    const displayPinDigits    = document.getElementById('displayPinDigits');
+    const btnCopyPin          = document.getElementById('btnCopyPin');
+    const directUrlInput      = document.getElementById('directUrlInput');
+    const btnCopyUrl          = document.getElementById('btnCopyUrl');
+    const linkTestTab         = document.getElementById('linkTestTab');
+    const transferProgressBar = document.getElementById('transferProgressBar');
+    const transferProgressPct = document.getElementById('transferProgressPct');
+    const progressBarFill     = document.getElementById('progressBarFill');
+    const peersSection        = document.getElementById('peersSection');
+    const peersCountBadge     = document.getElementById('peersCountBadge');
+    const peersGrid           = document.getElementById('peersGrid');
+    const peersEmptyBox       = document.getElementById('peersEmptyBox');
+    const btnRescanPeers      = document.getElementById('btnRescanPeers');
+    const directOfferModal    = document.getElementById('directOfferModal');
+    const offerDescription    = document.getElementById('offerDescription');
+    const btnAcceptOffer      = document.getElementById('btnAcceptOffer');
+    const btnRejectOffer      = document.getElementById('btnRejectOffer');
+    const toast               = document.getElementById('toast');
 
     let currentFile = null;
     let currentToken = null;
     let currentPin = null;
+    let currentShareData = null;
     let sseSource = null;
+    let presenceSource = null;
     let timerInterval = null;
     let expireAt = 0;
+    let myPeerId = null;
+    let myPeerName = null;
+    let pendingOffer = null;
 
-    // ── Control de Pestañas ────────────────────────────────────────────────────
-    tabBtns.forEach(btn => {
-      btn.addEventListener('click', () => {
-        tabBtns.forEach(b => b.classList.remove('active'));
-        tabPanes.forEach(p => p.classList.remove('active'));
-        btn.classList.add('active');
-        document.getElementById(btn.dataset.tab).classList.add('active');
+    // ── Presencia y Detección de Dispositivos en Wi-Fi ─────────────────────────
+    function initPresence() {
+      if (presenceSource) presenceSource.close();
+      presenceSource = new EventSource('/api/presence');
+
+      presenceSource.addEventListener('welcome', (e) => {
+        try {
+          const d = JSON.parse(e.data);
+          myPeerId = d.peerId;
+          myPeerName = d.name;
+        } catch {}
       });
-    });
 
-    // ── Recibir con PIN ────────────────────────────────────────────────────────
-    function handleGoPin() {
-      const pin = inputPin.value.trim().replace(/\s+/g, '');
-      if (!pin) {
-        showToast('Escribe el código PIN de 6 dígitos');
-        inputPin.focus();
-        return;
-      }
-      window.location.href = `/receive/${encodeURIComponent(pin)}`;
+      presenceSource.addEventListener('peers', (e) => {
+        try {
+          const peers = JSON.parse(e.data);
+          renderPeers(peers);
+        } catch {}
+      });
+
+      presenceSource.addEventListener('direct_offer', (e) => {
+        try {
+          const offer = JSON.parse(e.data);
+          showDirectOfferModal(offer);
+        } catch {}
+      });
     }
 
-    btnGoPin.addEventListener('click', handleGoPin);
-    inputPin.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') handleGoPin();
+    function renderPeers(peers) {
+      peersGrid.innerHTML = '';
+      const count = peers.length;
+      peersCountBadge.textContent = `${count} activo${count === 1 ? '' : 's'}`;
+
+      if (count === 0) {
+        peersEmptyBox.style.display = 'flex';
+        return;
+      }
+
+      peersEmptyBox.style.display = 'none';
+
+      peers.forEach(peer => {
+        const icon = getDeviceIcon(peer.deviceType, peer.os);
+        const card = document.createElement('div');
+        card.className = 'peer-item-card';
+        card.innerHTML = `
+          <div class="peer-item-left">
+            <span class="peer-item-icon">${icon}</span>
+            <div class="peer-item-texts">
+              <span class="peer-item-name">${escapeHTML(peer.name)}</span>
+              <span class="peer-item-sub">
+                <span class="dot-pulse" style="width:5px;height:5px;"></span>
+                ${escapeHTML(peer.browser)} · Señal óptima
+              </span>
+            </div>
+          </div>
+          <button type="button" class="btn-direct-send" onclick="sendDirectToPeer('${peer.id}', '${escapeHTML(peer.name)}')">
+            ▷ Enviar directo
+          </button>
+        `;
+        peersGrid.appendChild(card);
+      });
+    }
+
+    function getDeviceIcon(deviceType, os) {
+      if (os.includes('iPhone')) return '📱';
+      if (os.includes('iPad')) return '📟';
+      if (os.includes('Android')) return '📱';
+      if (os.includes('Mac')) return '💻';
+      if (os.includes('Windows')) return '💻';
+      return '🖥️';
+    }
+
+    btnRescanPeers.addEventListener('click', () => {
+      showToast('↻ Actualizando dispositivos cercanos...');
+      initPresence();
     });
 
-    // ── Drag & Drop de Archivos ────────────────────────────────────────────────
-    ['dragenter', 'dragover'].forEach(name => {
-      dropZone.addEventListener(name, (e) => {
+    // ── Enviar Directo a un Par Detectado ──────────────────────────────────────
+    window.sendDirectToPeer = async function(targetPeerId, targetName) {
+      if (!currentFile || !currentToken) {
+        showToast('⚠️ Primero selecciona un archivo arriba para enviarlo');
+        dropInitialCard.scrollIntoView({ behavior: 'smooth' });
+        return;
+      }
+
+      showToast(`📤 Enviando aviso a ${targetName}...`);
+
+      try {
+        const res = await fetch('/api/direct-send', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            toPeerId: targetPeerId,
+            fromPeerId: myPeerId,
+            senderName: myPeerName || 'Dispositivo cercano',
+            token: currentToken,
+            pin: currentPin,
+            fileName: currentFile.name,
+            fileSize: currentFile.size,
+            mimeType: currentFile.type,
+          }),
+        });
+
+        if (!res.ok) throw new Error('El dispositivo ya no está disponible');
+        showToast(`✅ Invitación enviada a ${targetName}`);
+      } catch (err) {
+        showToast(`❌ ${err.message}`);
+      }
+    };
+
+    // ── Modal de Oferta Directa Recibida ──────────────────────────────────────
+    function showDirectOfferModal(offer) {
+      pendingOffer = offer;
+      offerDescription.textContent = `${offer.senderName} quiere enviarte "${offer.fileName}" (${formatBytes(offer.fileSize)}). ¿Deseas aceptarlo?`;
+      directOfferModal.classList.add('visible');
+    }
+
+    btnAcceptOffer.addEventListener('click', () => {
+      if (pendingOffer) {
+        directOfferModal.classList.remove('visible');
+        window.location.href = `/receive/${encodeURIComponent(pendingOffer.pin || pendingOffer.token)}`;
+      }
+    });
+
+    btnRejectOffer.addEventListener('click', () => {
+      pendingOffer = null;
+      directOfferModal.classList.remove('visible');
+      showToast('Transferencia rechazada');
+    });
+
+    // ── Selección y Carga de Archivos ──────────────────────────────────────────
+    ['dragenter', 'dragover'].forEach(n => {
+      dropInitialCard.addEventListener(n, (e) => {
         e.preventDefault();
-        dropZone.classList.add('dragover');
+        dropInitialCard.classList.add('dragover');
       });
     });
 
-    ['dragleave', 'drop'].forEach(name => {
-      dropZone.addEventListener(name, (e) => {
+    ['dragleave', 'drop'].forEach(n => {
+      dropInitialCard.addEventListener(n, (e) => {
         e.preventDefault();
-        dropZone.classList.remove('dragover');
+        dropInitialCard.classList.remove('dragover');
       });
     });
 
-    dropZone.addEventListener('drop', (e) => {
+    dropInitialCard.addEventListener('drop', (e) => {
       if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-        handleFileSelected(e.dataTransfer.files[0]);
+        handleFileSelect(e.dataTransfer.files[0]);
       }
     });
 
-    fileInput.addEventListener('change', (e) => {
+    fileInput.addEventListener('change', () => {
       if (fileInput.files && fileInput.files.length > 0) {
-        handleFileSelected(fileInput.files[0]);
+        handleFileSelect(fileInput.files[0]);
       }
     });
 
-    // ── Compartir Archivo ──────────────────────────────────────────────────────
-    async function handleFileSelected(file) {
+    async function handleFileSelect(file) {
       currentFile = file;
 
-      itemIcon.textContent = getFileIcon(file.type, file.name);
-      itemNameEl.textContent = file.name;
-      itemSizeEl.textContent = formatBytes(file.size);
+      // Actualizar Barra Superior del Archivo
+      displayFileName.textContent = file.name;
+      displayFileMeta.textContent = `${formatBytes(file.size)} · ${file.type || 'Archivo'} · Sin compresión`;
+      fileTypeIcon.textContent = getExtensionLabel(file.name);
 
-      showToast('⚡ Generando enlace seguro...');
+      showToast('⚡ Preparando enlace seguro P2P...');
 
       try {
         const res = await fetch('/api/share', {
@@ -874,75 +1442,43 @@
 
         if (!res.ok) throw new Error('Error al registrar archivo');
         const data = await res.json();
-        showShareScreen(data);
+        currentShareData = data;
+        currentToken = data.token;
+        currentPin   = data.pin || '';
+
+        // Formato PIN "391 936"
+        displayPinDigits.textContent = currentPin.length === 6
+          ? `${currentPin.slice(0, 3)}  ${currentPin.slice(3)}`
+          : currentPin;
+
+        directUrlInput.value = data.downloadURL;
+        linkTestTab.href     = data.downloadURL;
+
+        // Renderizar QR Code en Opción A
+        if (window.QR && typeof window.QR.svg === 'function') {
+          qrContainer.innerHTML = window.QR.svg(data.downloadURL, { scale: 5, margin: 2 }) +
+            `<div class="qr-center-logo">⚡</div>`;
+        }
+
         connectSSE(data.token);
 
+        expireAt = Date.now() + 10 * 60 * 1000;
+        startTimer();
+
+        // Transición de Vista
+        dropInitialCard.style.display = 'none';
+        activeFileSection.style.display = 'flex';
+        heroMainTitle.textContent = '¡Archivo listo para compartir!';
+        heroMainSub.textContent = 'El archivo está en la memoria temporal de tu dispositivo. Elige la forma más cómoda para que el destinatario lo reciba al instante.';
+
+        showToast('✅ ¡Listo! Escanea el QR o comparte el PIN');
+
       } catch (err) {
         showToast('❌ Error: ' + err.message);
       }
     }
 
-    // ── Compartir Texto / Enlace ───────────────────────────────────────────────
-    btnShareText.addEventListener('click', async () => {
-      const text = textPayload.value.trim();
-      if (!text) {
-        showToast('Escribe o pega algún texto primero');
-        textPayload.focus();
-        return;
-      }
-
-      showToast('⚡ Generando enlace para tu texto...');
-
-      try {
-        const res = await fetch('/api/share', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            type: 'text',
-            text: text,
-            fileName: 'nota.txt',
-          }),
-        });
-
-        if (!res.ok) throw new Error('Error al registrar nota');
-        const data = await res.json();
-
-        itemIcon.textContent = '📝';
-        itemNameEl.textContent = text.length > 40 ? text.slice(0, 38) + '...' : text;
-        itemSizeEl.textContent = `${text.length} caracteres`;
-
-        showShareScreen(data);
-        showToast('✅ ¡Texto listo para transferir!');
-
-      } catch (err) {
-        showToast('❌ Error: ' + err.message);
-      }
-    });
-
-    // ── Mostrar Pantalla de Compartir ──────────────────────────────────────────
-    function showShareScreen(data) {
-      currentToken = data.token;
-      currentPin   = data.pin || '';
-      shareUrl.value = data.downloadURL;
-
-      displayPin.textContent = currentPin.length === 6
-        ? `${currentPin.slice(0, 3)} ${currentPin.slice(3)}`
-        : currentPin;
-
-      if (window.QR && typeof window.QR.svg === 'function') {
-        qrBox.innerHTML = window.QR.svg(data.downloadURL, { scale: 5, margin: 2 });
-      }
-
-      expireAt = Date.now() + 10 * 60 * 1000;
-      startTimer();
-
-      mainTabs.style.display   = 'none';
-      tabPanes.forEach(p => p.style.display = 'none');
-      receiveBox.style.display = 'none';
-      shareView.classList.add('visible');
-    }
-
-    // ── Canal SSE para streaming P2P en tiempo real ───────────────────────────
+    // ── Canal SSE de Streaming del Archivo ─────────────────────────────────────
     function connectSSE(token) {
       if (sseSource) sseSource.close();
       sseSource = new EventSource(`/api/channel/${token}`);
@@ -953,7 +1489,8 @@
           if (msg.type === 'START_STREAM') {
             await streamFileToReceiver(msg.downloadId);
           } else if (msg.type === 'ABORT_STREAM') {
-            transferStatus.textContent = '⚠️ Descarga cancelada por el receptor';
+            transferProgressPct.textContent = 'Cancelado';
+            showToast('⚠️ El receptor canceló la descarga');
           }
         } catch {}
       };
@@ -962,10 +1499,9 @@
     async function streamFileToReceiver(downloadId) {
       if (!currentFile) return;
 
-      transferProgress.classList.add('visible');
-      transferStatus.textContent = '🚀 Enviando archivo al receptor...';
+      transferProgressBar.classList.add('visible');
       progressBarFill.style.width = '0%';
-      transferPercent.textContent = '0%';
+      transferProgressPct.textContent = '0%';
 
       const CHUNK_SIZE = 512 * 1024;
       const totalBytes = currentFile.size;
@@ -982,59 +1518,22 @@
         });
 
         if (!res.ok) {
-          transferStatus.textContent = '⚠️ Error en la transferencia';
+          showToast('⚠️ Error durante la transmisión del archivo');
           return;
         }
 
         offset += buffer.byteLength;
         const pct = Math.min(100, Math.round((offset / totalBytes) * 100));
         progressBarFill.style.width = pct + '%';
-        transferPercent.textContent = pct + '%';
+        transferProgressPct.textContent = pct + '%';
       }
 
       await fetch(`/api/chunk-end/${currentToken}?downloadId=${downloadId}`, { method: 'POST' });
-      transferStatus.textContent = '✅ ¡Transferencia completada con éxito!';
-      showToast('🎉 ¡Transferencia completada!');
+      transferProgressPct.textContent = '✅ ¡Completado!';
+      showToast('🎉 ¡Transferencia completada con éxito!');
     }
 
-    // ── Temporizador TTL ───────────────────────────────────────────────────────
-    function startTimer() {
-      clearInterval(timerInterval);
-      updateTimerDisplay();
-
-      timerInterval = setInterval(() => {
-        const rem = expireAt - Date.now();
-        if (rem <= 0) {
-          clearInterval(timerInterval);
-          timerText.textContent = 'Expirado';
-          showToast('⏰ El enlace ha expirado');
-          resetView();
-          return;
-        }
-        updateTimerDisplay();
-      }, 1000);
-    }
-
-    function updateTimerDisplay() {
-      const rem = Math.max(0, expireAt - Date.now());
-      const mins = Math.floor(rem / 60000);
-      const secs = Math.floor((rem % 60000) / 1000);
-      timerText.textContent = `${mins}:${secs < 10 ? '0' : ''}${secs}`;
-    }
-
-    // ── Copiar Enlace y PIN ────────────────────────────────────────────────────
-    btnCopy.addEventListener('click', async () => {
-      try {
-        await navigator.clipboard.writeText(shareUrl.value);
-        btnCopy.textContent = '✓ ¡Copiado!';
-        showToast('📋 Enlace copiado al portapapeles');
-        setTimeout(() => { btnCopy.textContent = 'Copiar enlace'; }, 2000);
-      } catch {
-        shareUrl.select();
-        showToast('Selecciona y copia manualmente');
-      }
-    });
-
+    // ── Botones de Copiado ─────────────────────────────────────────────────────
     btnCopyPin.addEventListener('click', async () => {
       if (!currentPin) return;
       try {
@@ -1045,29 +1544,69 @@
       } catch {}
     });
 
-    // ── Cancelar / Restablecer ────────────────────────────────────────────────
-    btnCancel.addEventListener('click', () => {
+    btnCopyUrl.addEventListener('click', async () => {
+      if (!directUrlInput.value) return;
+      try {
+        await navigator.clipboard.writeText(directUrlInput.value);
+        btnCopyUrl.textContent = '✓ ¡Copiado!';
+        showToast('📋 Enlace copiado al portapapeles');
+        setTimeout(() => { btnCopyUrl.textContent = '📋 Copiar enlace directo'; }, 2000);
+      } catch {}
+    });
+
+    btnCancelFile.addEventListener('click', () => {
       if (currentToken) {
         fetch(`/api/revoke/${currentToken}`, { method: 'DELETE' }).catch(() => {});
       }
-      resetView();
+      resetToInitial();
     });
 
-    function resetView() {
+    function resetToInitial() {
       if (sseSource) sseSource.close();
       clearInterval(timerInterval);
       currentFile = null;
       currentToken = null;
       currentPin = null;
       fileInput.value = '';
-      textPayload.value = '';
 
-      transferProgress.classList.remove('visible');
-      shareView.classList.remove('visible');
-      mainTabs.style.display   = 'flex';
-      tabPanes.forEach(p => p.style.display = '');
-      receiveBox.style.display = 'flex';
+      transferProgressBar.classList.remove('visible');
+      activeFileSection.style.display = 'none';
+      dropInitialCard.style.display = 'flex';
+      heroMainTitle.textContent = 'Enviar archivos en tu red local';
+      heroMainSub.textContent = 'Arrastra o selecciona cualquier archivo para compartirlo al instante entre tus dispositivos.';
     }
+
+    // ── Timer de Expiración ────────────────────────────────────────────────────
+    function startTimer() {
+      clearInterval(timerInterval);
+      updateTimer();
+      timerInterval = setInterval(() => {
+        const rem = expireAt - Date.now();
+        if (rem <= 0) {
+          clearInterval(timerInterval);
+          countdownTimer.textContent = '00:00';
+          showToast('⏰ El enlace ha expirado');
+          resetToInitial();
+          return;
+        }
+        updateTimer();
+      }, 1000);
+    }
+
+    function updateTimer() {
+      const rem = Math.max(0, expireAt - Date.now());
+      const mins = Math.floor(rem / 60000);
+      const secs = Math.floor((rem % 60000) / 1000);
+      countdownTimer.textContent = `${mins < 10 ? '0' : ''}${mins}:${secs < 10 ? '0' : ''}${secs}`;
+    }
+
+    // ── Modal PIN rápido ───────────────────────────────────────────────────────
+    window.promptPinModal = function() {
+      const pin = prompt('Introduce el código PIN de 6 dígitos:');
+      if (pin && pin.trim()) {
+        window.location.href = `/receive/${encodeURIComponent(pin.trim())}`;
+      }
+    };
 
     // ── Utilitarios ────────────────────────────────────────────────────────────
     function formatBytes(bytes) {
@@ -1078,13 +1617,15 @@
       return (bytes / 1073741824).toFixed(2) + ' GB';
     }
 
-    function getFileIcon(mime, name) {
-      if (mime.startsWith('image/')) return '🖼️';
-      if (mime.startsWith('video/')) return '🎬';
-      if (mime.startsWith('audio/')) return '🎵';
-      if (mime.includes('pdf')) return '📕';
-      if (mime.includes('zip') || mime.includes('compressed')) return '📦';
-      return '📄';
+    function getExtensionLabel(filename) {
+      const ext = filename.split('.').pop().toUpperCase();
+      return ext.length <= 4 ? ext : 'DOC';
+    }
+
+    function escapeHTML(str) {
+      return (str || '').replace(/[&<>'"]/g, tag => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;'
+      }[tag] || tag));
     }
 
     function showToast(msg) {
@@ -1092,6 +1633,9 @@
       toast.classList.add('show');
       setTimeout(() => toast.classList.remove('show'), 3000);
     }
+
+    // Inicializar presencia en red local
+    initPresence();
   </script>
 </body>
 </html>

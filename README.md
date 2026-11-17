@@ -1,41 +1,61 @@
-# ⚡ RayoDrop
+# ⚡ RayoDrop P2P
 
-> Transferencia ultrarrápida de archivos y notas entre dispositivos en la misma red local (LAN). **Cero almacenamiento en servidor, cero persistencia en disco y cero dependencias externas.**
+> **Transferencia de archivos y notas ultrarrápida punto a punto en tu red local (Wi-Fi / LAN).**  
+> Cero almacenamiento en servidor, cero persistencia en disco y **0 dependencias externas** (Node.js nativo puro).
+
+---
+
+<p align="center">
+  <img src="docs/screenshots/rayodrop-dashboard.jpg" alt="RayoDrop Dashboard" width="100%" style="border-radius: 16px; box-shadow: 0 16px 36px rgba(0,0,0,0.4);" />
+</p>
 
 ---
 
 ## 🎯 Objetivo y Filosofía
 
-**RayoDrop** permite transferir archivos, notas y enlaces directamente entre teléfonos móviles, tablets y computadoras conectadas a la misma red Wi-Fi o cableada sin intermediarios ni servidores en la nube:
+**RayoDrop** elimina la fricción de pasar fotos, PDFs, instaladores, textos y enlaces entre dispositivos cercanos (iPhone, Android, Mac, Windows, Linux) sin necesidad de cables, cuentas, nubes ni aplicaciones de terceros:
 
-- **Sin almacenamiento intermedio:** Los elementos nunca se guardan en el servidor ni se escriben en disco.
-- **Portapapeles LAN integrado:** Pasa textos, notas, contraseñas y enlaces de tu PC a tu móvil o entre computadoras al instante.
-- **Streaming directo en tiempo real:** Los archivos viajan en bloques (*chunks* de 512 KB) directamente desde el navegador del emisor hacia el socket HTTP del receptor.
-- **Cero dependencias:** Construido exclusivamente con módulos estándar de Node.js (`http`, `fs`, `crypto`, `os`, `path`) y Vanilla JavaScript moderno con CSS Glassmorphism nativo.
+- **🔒 Cero Almacenamiento en Servidor:** Los archivos nunca se almacenan en el disco ni en intermediarios.
+- **⚡ Streaming en Tiempo Real:** Los datos viajan en bloques (*chunks* de 512 KB) directamente desde el navegador del emisor hacia el socket HTTP del receptor con un consumo de RAM plano e invariable.
+- **🌐 Detección Automática en Wi-Fi:** Al abrir RayoDrop en dos dispositivos de la misma red, se detectan entre sí automáticamente para enviar con 1 solo clic.
+- **📦 0 Dependencias:** Creado 100% con APIs estándar de Node.js (`http`, `fs`, `crypto`, `os`, `path`) y Vanilla JavaScript. No requiere `node_modules` ni `npm install`.
 
 ---
 
-## ✨ Características Principales
+## ✨ 3 Formas de Compartir (Diseñadas para Cada Caso)
 
-1. **Carga en 1 solo paso:** Arrastra o selecciona cualquier archivo y el código QR y enlace se generan de inmediato (sin escribir rutas).
-2. **Compartir Texto y Enlaces Rápidos:** Pestaña dedicada para enviar fragmentos de texto, URLs o notas con botón de copiado en 1 clic en el receptor.
-3. **Código PIN de 6 dígitos (PC a PC):** Si transfieres entre computadoras sin cámara para QR, solo diles el código de 6 dígitos (ej: `849 201`) para descargarlo desde la página de inicio.
-4. **URL Corta y Limpia:** Enlaces directos y amigables como `http://192.168.0.17:3000/receive/849201`.
-5. **Tema Claro y Oscuro:** Selector manual ☀️ / 🌙 con persistencia local y diseño Glassmorphism refinado.
-6. **Código QR Nativo:** Generador QR en JavaScript puro implementado con aritmética de campos de Galois GF(256), polinomios de Reed-Solomon y renderizado SVG inline.
-7. **Barra de progreso en vivo:** Visualización en tiempo real de porcentaje, velocidad (KB/s, MB/s) y bytes transferidos tanto en el receptor como en el emisor.
-8. **Seguridad y Privacidad:**
-   - Tokens criptográficos efímeros con tiempo de vida limitado (TTL de 10 minutos).
-   - Enlaces de un solo uso (*single-use*): el token queda invalidado tras completar la descarga del archivo.
-   - Protección nativa contra vulnerabilidades de *Path Traversal* (`../`, null bytes `%00`).
+### 1. 📡 Dispositivos detectados en tu Wi-Fi (Auto-descubrimiento)
+- Si ambos dispositivos tienen abierta la página en la misma red Wi-Fi, **se detectan automáticamente**.
+- Haz clic en **"▷ Enviar directo"** en la tarjeta del receptor (ej. *iPhone de Andrea*, *MacBook Air*, *PC Windows*).
+- Al receptor le aparece un aviso en pantalla: *"¿Aceptar transferencia?"* $\rightarrow$ Aceptar y descarga instantánea.
+
+### 2. 📲 Opción A: Celulares y Tablets (Código QR Nativo)
+- Abre la cámara nativa de cualquier teléfono (iOS, Android, iPadOS) y escanea el código QR en pantalla.
+- La descarga inicia directamente en el navegador del móvil sin instalar apps.
+- Motor QR propio programado en JS nativo con aritmética de campos de Galois GF(256) y Reed-Solomon.
+
+### 3. 💻 Opción B: Otra Computadora o Navegador (PIN de 6 dígitos o Enlace Corto)
+- ¿No tienes cámara en tu PC o no tienes Teams/WhatsApp a mano para enviar un link largo?
+- Solo dile el PIN de 6 dígitos al receptor (ej: `391 936`).
+- El receptor entra a la dirección base `http://<IP_LOCAL>:3000`, ingresa el PIN y descarga.
+- También incluye enlace directo corto: `http://<IP_LOCAL>:3000/receive/391936`.
+
+---
+
+## 📝 Portapapeles LAN (Texto y Enlaces Rápidos)
+
+¿Solo quieres pasar una contraseña, un enlace largo o un fragmento de código entre tu PC y tu teléfono?
+- Pega el texto en la pestaña de notas.
+- Se genera un PIN y QR para el texto.
+- En el receptor aparece formateado con un botón **"📋 Copiar texto al portapapeles"** en 1 clic.
 
 ---
 
 ## 🚀 Inicio Rápido
 
 ### Requisitos
-- **Node.js:** Versión 18+ (probado y optimizado en v24+).
-- **Dependencias:** `0` (no requiere ejecutar `npm install`).
+- **Node.js:** Versión 18+ (optimizado y probado en Node.js v24+).
+- **Dependencias:** `0` (no requiere `npm install`).
 
 ### 1. Iniciar el servidor
 Abre una terminal en la carpeta del proyecto y ejecuta:
@@ -44,63 +64,41 @@ Abre una terminal en la carpeta del proyecto y ejecuta:
 node server.js
 ```
 
-Opcionalmente puedes especificar un puerto diferente:
+Opcionalmente puedes especificar un puerto:
 ```powershell
 node server.js 8080
 ```
 
-La consola mostrará tu IP local detectada automáticamente:
+En consola verás tu IP local detectada automáticamente:
 ```text
   ╔══════════════════════════════════════════════╗
-  ║           ⚡  P2P Share Server               ║
+  ║               ⚡  RayoDrop                   ║
   ╠══════════════════════════════════════════════╣
   ║  Local:   http://localhost:3000             ║
   ║  Red LAN: http://192.168.0.17:3000         ║
   ║  Node.js: v24.21.0                           ║
-  ║  P2P:     Streaming directo sin persistencia ║
+  ║  P2P:     Archivos y Textos sin persistencia ║
+  ║  Wi-Fi:   Detección de dispositivos activa   ║
   ╚══════════════════════════════════════════════╝
 ```
 
 ---
 
-## 📲 Formas de Compartir y Descargar
+## 🧪 Pruebas Automatizadas (57/57 ✅)
 
-### Método 1: Con Código QR (Ideal para PC $\leftrightarrow$ Móvil)
-1. En tu PC, abre `http://localhost:3000`.
-2. Arrastra o selecciona el archivo.
-3. Con tu teléfono móvil (conectado a la misma red Wi-Fi), abre la cámara y escanea el código QR mostrado en pantalla.
-4. Presiona **Descargar** en el teléfono.
+El proyecto cuenta con suites automatizadas que validan todas las capas del sistema:
 
----
-
-### Método 2: Con Código PIN de 6 dígitos (Ideal para PC $\leftrightarrow$ PC)
-1. En la PC emisora, selecciona el archivo. En pantalla aparecerá un PIN destacado, por ejemplo: `849 201`.
-2. En la PC receptora, abre el navegador en: `http://192.168.0.17:3000`.
-3. En la sección **"¿Quieres recibir un archivo desde otra PC?"**, escribe `849201` y pulsa **Descargar**.
-
----
-
-### Método 3: Enlace Directo
-1. Pulsa el botón **Copiar enlace** en la pantalla del emisor.
-2. Pega el enlace en el navegador de cualquier equipo de la red.
-
----
-
-## 🧪 Ejecución de Pruebas Automatizadas
-
-El proyecto cuenta con una cobertura integral de **52 pruebas unitarias, de integración, rendimiento y seguridad**:
-
-### Suite 1: Pruebas de Integración y Componentes (31 tests)
-Valida detección de red IP, tokens efímeros, generador de códigos QR, validador de rutas y archivos estáticos:
+### Suite 1: Integración y Componentes (31 pruebas)
 ```powershell
 node test.js
 ```
+*Valida: interfaces de red, tokens efímeros, generador QR, validador de rutas y archivos estáticos.*
 
-### Suite 2: Seguridad, Memoria RAM e Integridad SHA-256 (21 tests)
-Valida mitigación de ataques *Path Traversal*, garantía de un solo uso, consumo de RAM constante en archivos de 50 MB+ y verificación SHA-256 emisor $\leftrightarrow$ receptor sin pérdidas:
+### Suite 2: Seguridad, Memoria RAM y Portapapeles (26 pruebas)
 ```powershell
 node test_phase3.js
 ```
+*Valida: mitigación de Path Traversal, garantía de un solo uso por token, consumo de memoria RAM plano en transferencias de 50 MB+, integridad criptográfica SHA-256 emisor $\leftrightarrow$ receptor y resolución de texto por PIN.*
 
 ---
 
@@ -108,25 +106,27 @@ node test_phase3.js
 
 ```text
 P2P/
-├── AGENTS.md            # Plan de desarrollo, reglas de trabajo y checkpoints
-├── README.md            # Guía completa de uso y arquitectura
-├── server.js            # Servidor HTTP nativo y coordinador de streaming P2P
-├── test.js              # Suite de pruebas automatizadas (Fases 1 y 2)
-├── test_phase3.js       # Suite de pruebas de seguridad y memoria (Fase 3)
+├── AGENTS.md                  # Reglas de trabajo, arquitectura y bitácora de fases
+├── README.md                  # Manual completo con capturas y guía de arquitectura
+├── server.js                  # Servidor HTTP nativo, presencia Wi-Fi y streaming P2P
+├── test.js                    # Suite de pruebas automatizadas (Fases 1 y 2)
+├── test_phase3.js             # Suite de pruebas de seguridad y memoria (Fase 3)
+├── docs/
+│   └── screenshots/
+│       └── rayodrop-dashboard.jpg  # Captura del dashboard completo
 ├── lib/
-│   ├── network.js       # Detección de interfaces de red IPv4 LAN (RFC 1918)
-│   └── tokenStore.js    # Almacenamiento efímero de tokens y alias PIN en memoria
+│   ├── network.js             # Detección de IP local LAN IPv4 (RFC 1918)
+│   └── tokenStore.js          # Almacenamiento efímero de tokens y alias PIN en RAM
 └── public/
-    ├── index.html       # UI Emisor: Drag & drop, PIN, código QR y barra de envío
-    ├── receive.html     # UI Receptor: Inspección de metadatos y barra de progreso
-    └── qr.js            # Generador nativo de códigos QR en JS puro (GF256/RS)
+    ├── index.html             # Dashboard de emisor, presencia Wi-Fi, QR y PIN
+    ├── receive.html           # Vista de receptor con barra de progreso y visor de texto
+    └── qr.js                  # Motor generador de códigos QR puro en JS (GF256/RS)
 ```
 
 ---
 
-## ⚠️ Consideraciones y Limitaciones
+## ⚠️ Consideraciones de Red
 
-1. **Misma Red Local:** Ambos dispositivos deben estar conectados al mismo enrutador o punto de acceso Wi-Fi.
-2. **Aislamiento de Clientes Wi-Fi (AP Isolation):** Algunos routers públicos o de empresas bloquean la comunicación directa entre dispositivos conectados a la misma red Wi-Fi. En redes domésticas funciona de forma predeterminada.
-3. **Pestaña del emisor activa:** Dado que no se almacenan archivos en disco del servidor, el dispositivo emisor debe mantener su pestaña del navegador abierta mientras se completa la descarga.
-4. **Firewall:** Si otro dispositivo no puede acceder a `http://<IP>:3000`, verifica que el Firewall de Windows permita conexiones entrantes para Node.js en redes privadas.
+1. **Misma Red Wi-Fi:** Los dispositivos deben pertenecer a la misma subred local.
+2. **Aislamiento de Clientes (AP Isolation):** En algunas redes públicas o de oficinas muy restringidas, el router puede bloquear la visibilidad entre clientes Wi-Fi. En redes domésticas funciona de forma predeterminada.
+3. **Pestaña del Emisor Activa:** Como el archivo no se sube a ningún servidor, el emisor debe mantener su pestaña abierta mientras el receptor descarga.
