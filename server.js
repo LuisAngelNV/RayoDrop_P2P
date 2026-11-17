@@ -18,7 +18,7 @@ const path   = require('path');
 const crypto = require('crypto');
 
 const { getLocalIP } = require('./lib/network.js');
-const { createToken, resolveToken, peekToken, revokeToken, activeCount } = require('./lib/tokenStore.js');
+const { createToken, resolveToken, peekToken, revokeToken, getToken, getPin, activeCount } = require('./lib/tokenStore.js');
 
 // ─── Configuración ────────────────────────────────────────────────────────────
 const PORT     = parseInt(process.argv[2] || process.env.PORT || '3000', 10);
@@ -237,12 +237,15 @@ async function handleShare(req, res) {
     ttlMs: typeof ttlMs === 'number' && ttlMs > 0 ? ttlMs : undefined,
   });
 
-  const downloadURL = `http://${LOCAL_IP}:${PORT}/receive/${token}`;
+  const info = peekToken(token);
+  const pin  = info ? info.pin : token;
+  const downloadURL = `http://${LOCAL_IP}:${PORT}/receive/${pin}`;
 
-  console.log(`[Share] "${fileName}" (${formatBytes(fileSize)}) | Token: ${token.slice(0, 8)}... | Modo: ${resolvedPath ? 'Disco Local' : 'P2P Browser Stream'}`);
+  console.log(`[Share] "${fileName}" (${formatBytes(fileSize)}) | PIN: ${pin} | Token: ${token.slice(0, 8)}... | Modo: ${resolvedPath ? 'Disco Local' : 'P2P Browser Stream'}`);
 
   return sendJSON(res, 200, {
     token,
+    pin,
     downloadURL,
     fileName,
     fileSize,
@@ -258,6 +261,8 @@ function handleSSEChannel(req, res, token) {
     return sendError(res, 404, 'Token inválido o expirado');
   }
 
+  const canonicalToken = info.token || token;
+
   res.writeHead(200, {
     'Content-Type':  'text/event-stream',
     'Cache-Control': 'no-cache, no-transform',
@@ -265,7 +270,7 @@ function handleSSEChannel(req, res, token) {
   });
   res.write(': connected\n\n');
 
-  sseChannels.set(token, res);
+  sseChannels.set(canonicalToken, res);
 
   const keepAliveInterval = setInterval(() => {
     res.write(': ping\n\n');
@@ -273,8 +278,8 @@ function handleSSEChannel(req, res, token) {
 
   req.on('close', () => {
     clearInterval(keepAliveInterval);
-    if (sseChannels.get(token) === res) {
-      sseChannels.delete(token);
+    if (sseChannels.get(canonicalToken) === res) {
+      sseChannels.delete(canonicalToken);
     }
   });
 }
@@ -298,7 +303,7 @@ function handleDownload(req, res, token) {
     return sendError(res, 410, 'El enlace ha expirado o ya fue utilizado');
   }
 
-  const { filePath, fileName, fileSize, mimeType } = entry;
+  const { filePath, fileName, fileSize, mimeType, token: canonicalToken } = entry;
 
   // Caso 1: Archivo en disco local (CLI o integración directa)
   if (filePath) {
@@ -323,7 +328,7 @@ function handleDownload(req, res, token) {
   }
 
   // Caso 2: Streaming en tiempo real desde el navegador del emisor
-  const sseRes = sseChannels.get(token);
+  const sseRes = sseChannels.get(canonicalToken || token);
   if (!sseRes) {
     return sendError(res, 410, 'La pestaña del emisor fue cerrada. El archivo no se encuentra disponible.');
   }
@@ -339,7 +344,7 @@ function handleDownload(req, res, token) {
     'X-Content-Type-Options': 'nosniff',
   });
 
-  activeStreams.set(downloadId, { receiverRes: res, token, req });
+  activeStreams.set(downloadId, { receiverRes: res, token: canonicalToken, req });
 
   // Notificar al emisor que empiece a enviar los chunks del archivo
   sseRes.write(`data: ${JSON.stringify({ type: 'START_STREAM', downloadId, fileName, fileSize })}\n\n`);
@@ -347,8 +352,8 @@ function handleDownload(req, res, token) {
   req.on('close', () => {
     if (activeStreams.has(downloadId)) {
       activeStreams.delete(downloadId);
-      if (sseChannels.has(token)) {
-        sseChannels.get(token).write(`data: ${JSON.stringify({ type: 'ABORT_STREAM', downloadId })}\n\n`);
+      if (sseChannels.has(canonicalToken)) {
+        sseChannels.get(canonicalToken).write(`data: ${JSON.stringify({ type: 'ABORT_STREAM', downloadId })}\n\n`);
       }
       console.log(`[Download] Receptor canceló la descarga (ID: ${downloadId})`);
     }
@@ -393,14 +398,15 @@ function handleChunkEnd(req, res, token, downloadId) {
 }
 
 // ─── Limpieza de token ────────────────────────────────────────────────────────
-function cleanupToken(token) {
-  revokeToken(token);
-  if (sseChannels.has(token)) {
+function cleanupToken(tokenOrPin) {
+  const canonicalToken = getToken(tokenOrPin) || tokenOrPin;
+  revokeToken(tokenOrPin);
+  if (sseChannels.has(canonicalToken)) {
     try {
-      sseChannels.get(token).write(`data: ${JSON.stringify({ type: 'TOKEN_REVOKED' })}\n\n`);
-      sseChannels.get(token).end();
+      sseChannels.get(canonicalToken).write(`data: ${JSON.stringify({ type: 'TOKEN_REVOKED' })}\n\n`);
+      sseChannels.get(canonicalToken).end();
     } catch {}
-    sseChannels.delete(token);
+    sseChannels.delete(canonicalToken);
   }
 }
 

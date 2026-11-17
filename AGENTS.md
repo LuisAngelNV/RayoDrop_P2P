@@ -87,8 +87,11 @@ Al finalizar informa:
   - [x] Mitigación y pruebas de Path Traversal (`../`, `..\\`, null bytes `%00`).
   - [x] Garantía de un solo uso por token (single-use) y caducidad temporal (TTL).
   - [x] 21/21 tests pasados en `test_phase3.js` + 31/31 en `test.js` (Total: 52 pruebas superadas).
-- [ ] **Fase 4: Documentación y Guía de Uso**
-  - Documentar instrucciones de arranque, compatibilidad y limitaciones.
+- [x] **Fase 4: Documentación y Guía de Uso** ✅
+  - [x] Creación de `README.md` exhaustivo con manual de usuario, arranque rápido y diagramas de flujo.
+  - [x] Documentación de compatibilidad multidispositivo (Móvil con QR, PC con PIN de 6 dígitos).
+  - [x] Especificación de limitaciones de red (AP Isolation, Wi-Fi LAN, reglas de firewall).
+  - [x] Guía de ejecución para las 52 pruebas automatizadas.
 
 
 

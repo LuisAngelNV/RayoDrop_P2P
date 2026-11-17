@@ -154,6 +154,60 @@
       background: var(--accent-hover);
     }
 
+    /* ── Sección Recibir con PIN ─────────────────────────────────────────── */
+    .receive-box {
+      border-top: 1px solid var(--border);
+      padding-top: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .receive-header {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    .receive-input-group {
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    .pin-input {
+      flex: 1;
+      background: rgba(0, 0, 0, 0.2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 0.7rem 1rem;
+      color: var(--text);
+      font-family: monospace;
+      font-size: 1rem;
+      letter-spacing: 2px;
+      text-align: center;
+      outline: none;
+    }
+
+    .pin-input:focus {
+      border-color: var(--accent);
+    }
+
+    .btn-receive {
+      padding: 0.7rem 1.25rem;
+      background: rgba(14, 165, 233, 0.15);
+      border: 1px solid rgba(14, 165, 233, 0.3);
+      color: var(--accent);
+      font-weight: 600;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-receive:hover {
+      background: var(--accent);
+      color: #fff;
+    }
+
     /* ── Share Active View ────────────────────────────────────────────────── */
     .share-view {
       display: none;
@@ -203,6 +257,54 @@
     .file-size {
       font-size: 0.8rem;
       color: var(--text-muted);
+    }
+
+    /* PIN Destacado */
+    .pin-card {
+      width: 100%;
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.1), rgba(16, 185, 129, 0.1));
+      border: 1px solid rgba(14, 165, 233, 0.3);
+      border-radius: var(--radius-sm);
+      padding: 0.85rem 1.2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .pin-info {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .pin-info span {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .pin-code {
+      font-size: 1.6rem;
+      font-weight: 800;
+      color: var(--accent-green);
+      letter-spacing: 3px;
+      font-family: monospace;
+    }
+
+    .btn-copy-pin {
+      padding: 0.4rem 0.8rem;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text);
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .btn-copy-pin:hover {
+      background: rgba(255, 255, 255, 0.2);
     }
 
     .qr-box {
@@ -362,6 +464,17 @@
         </button>
       </div>
 
+      <!-- RECIBIR CON PIN DIRECTO (Para PC a PC sin escanear) -->
+      <div id="receiveBox" class="receive-box">
+        <div class="receive-header">¿Quieres recibir un archivo desde otra PC?</div>
+        <div class="receive-input-group">
+          <input type="text" id="inputPin" class="pin-input" placeholder="Ingresa PIN (ej. 849201)" maxlength="6">
+          <button type="button" id="btnGoPin" class="btn-receive">
+            Descargar
+          </button>
+        </div>
+      </div>
+
       <!-- VISTA 2: COMPARTIENDO (Aparece automáticamente al cargar) -->
       <div id="shareView" class="share-view">
         <div class="file-badge">
@@ -370,6 +483,15 @@
             <div class="file-name" id="fileName">archivo.ext</div>
             <div class="file-size" id="fileSize">0 KB</div>
           </div>
+        </div>
+
+        <!-- PIN Corto para PC a PC -->
+        <div class="pin-card">
+          <div class="pin-info">
+            <span>Código PIN (Para PC a PC):</span>
+            <div class="pin-code" id="displayPin">------</div>
+          </div>
+          <button type="button" id="btnCopyPin" class="btn-copy-pin">📋 Copiar PIN</button>
         </div>
 
         <div class="qr-box qr-container" id="qrBox">
@@ -417,11 +539,16 @@
 
     // Elementos DOM
     const dropZone         = document.getElementById('dropZone');
+    const receiveBox       = document.getElementById('receiveBox');
+    const inputPin         = document.getElementById('inputPin');
+    const btnGoPin         = document.getElementById('btnGoPin');
     const fileInput        = document.getElementById('fileInput');
     const shareView        = document.getElementById('shareView');
     const fileIcon         = document.getElementById('fileIcon');
     const fileNameEl       = document.getElementById('fileName');
     const fileSizeEl       = document.getElementById('fileSize');
+    const displayPin       = document.getElementById('displayPin');
+    const btnCopyPin       = document.getElementById('btnCopyPin');
     const qrBox            = document.getElementById('qrBox');
     const shareUrl         = document.getElementById('shareUrl');
     const btnCopy          = document.getElementById('btnCopy');
@@ -435,9 +562,26 @@
 
     let currentFile = null;
     let currentToken = null;
+    let currentPin = null;
     let sseSource = null;
     let timerInterval = null;
     let expireAt = 0;
+
+    // ── Recibir con PIN ────────────────────────────────────────────────────────
+    function handleGoPin() {
+      const pin = inputPin.value.trim().replace(/\s+/g, '');
+      if (!pin) {
+        showToast('Escribe el código PIN de 6 dígitos');
+        inputPin.focus();
+        return;
+      }
+      window.location.href = `/receive/${encodeURIComponent(pin)}`;
+    }
+
+    btnGoPin.addEventListener('click', handleGoPin);
+    inputPin.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') handleGoPin();
+    });
 
     // ── Drag & Drop Events ─────────────────────────────────────────────────────
     ['dragenter', 'dragover'].forEach(name => {
@@ -470,7 +614,6 @@
     async function handleFileSelected(file) {
       currentFile = file;
 
-      // Icono según tipo MIME
       fileIcon.textContent = getFileIcon(file.type, file.name);
       fileNameEl.textContent = file.name;
       fileSizeEl.textContent = formatBytes(file.size);
@@ -478,7 +621,6 @@
       showToast('⚡ Generando enlace seguro P2P...');
 
       try {
-        // Registrar archivo en el servidor local
         const res = await fetch('/api/share', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -493,9 +635,15 @@
         const data = await res.json();
 
         currentToken = data.token;
+        currentPin   = data.pin || '';
         shareUrl.value = data.downloadURL;
 
-        // Renderizar Código QR
+        // Mostrar PIN formateado "849 201"
+        displayPin.textContent = currentPin.length === 6
+          ? `${currentPin.slice(0, 3)} ${currentPin.slice(3)}`
+          : currentPin;
+
+        // Renderizar Código QR con la URL corta
         if (window.QR && typeof window.QR.svg === 'function') {
           qrBox.innerHTML = window.QR.svg(data.downloadURL, { scale: 5, margin: 2 });
         }
@@ -507,11 +655,12 @@
         expireAt = Date.now() + 10 * 60 * 1000;
         startTimer();
 
-        // Cambiar vista: mostrar inmediatamente QR y enlace
+        // Cambiar vista: ocultar drop zone y mostrar vista activa
         dropZone.style.display = 'none';
+        receiveBox.style.display = 'none';
         shareView.classList.add('visible');
 
-        showToast('✅ ¡Listo! Escanea el código o copia el enlace');
+        showToast('✅ ¡Listo! Escanea el código o comparte el PIN');
 
       } catch (err) {
         showToast('❌ Error: ' + err.message);
@@ -533,10 +682,6 @@
             transferStatus.textContent = '⚠️ Descarga cancelada por el receptor';
           }
         } catch {}
-      };
-
-      sseSource.onerror = () => {
-        // Desconexión temporal
       };
     }
 
@@ -574,7 +719,6 @@
         transferPercent.textContent = pct + '%';
       }
 
-      // Notificar fin de transmisión
       await fetch(`/api/chunk-end/${currentToken}?downloadId=${downloadId}`, { method: 'POST' });
       transferStatus.textContent = '✅ ¡Transferencia completada con éxito!';
       showToast('🎉 ¡Archivo transferido al receptor!');
@@ -605,7 +749,7 @@
       timerText.textContent = `${mins}:${secs < 10 ? '0' : ''}${secs}`;
     }
 
-    // ── Copiar enlace ──────────────────────────────────────────────────────────
+    // ── Copiar enlace y PIN ────────────────────────────────────────────────────
     btnCopy.addEventListener('click', async () => {
       try {
         await navigator.clipboard.writeText(shareUrl.value);
@@ -616,6 +760,16 @@
         shareUrl.select();
         showToast('Selecciona y copia manualmente');
       }
+    });
+
+    btnCopyPin.addEventListener('click', async () => {
+      if (!currentPin) return;
+      try {
+        await navigator.clipboard.writeText(currentPin);
+        btnCopyPin.textContent = '✓ Copiado';
+        showToast('📋 PIN copiado: ' + currentPin);
+        setTimeout(() => { btnCopyPin.textContent = '📋 Copiar PIN'; }, 2000);
+      } catch {}
     });
 
     // ── Cancelar / Compartir otro ─────────────────────────────────────────────
@@ -631,11 +785,13 @@
       clearInterval(timerInterval);
       currentFile = null;
       currentToken = null;
+      currentPin = null;
       fileInput.value = '';
 
       transferProgress.classList.remove('visible');
       shareView.classList.remove('visible');
       dropZone.style.display = 'flex';
+      receiveBox.style.display = 'flex';
     }
 
     // ── Utilitarios ────────────────────────────────────────────────────────────
