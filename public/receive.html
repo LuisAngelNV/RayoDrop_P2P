@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>P2P Share — Descargar Archivo</title>
+  <style>
+    /* ── Reset & base ─────────────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --accent:      #34d399;
+      --accent-dark: #059669;
+      --bg:          #0f172a;
+      --surface:     #1e293b;
+      --border:      #334155;
+      --text:        #e2e8f0;
+      --muted:       #94a3b8;
+      --error:       #f87171;
+      --radius:      12px;
+      --shadow:      0 4px 24px rgba(0,0,0,.45);
+    }
+
+    @media (prefers-color-scheme: light) {
+      :root {
+        --bg:      #f1f5f9;
+        --surface: #ffffff;
+        --border:  #e2e8f0;
+        --text:    #0f172a;
+        --muted:   #64748b;
+        --shadow:  0 4px 24px rgba(0,0,0,.12);
+      }
+    }
+
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem 1rem;
+      gap: 1.5rem;
+    }
+
+    /* ── Card ─────────────────────────────────────────────────────────────── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      width: 100%;
+      max-width: 480px;
+      padding: 2rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    /* ── Header ───────────────────────────────────────────────────────────── */
+    .header {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    .header .logo {
+      font-size: 1.75rem;
+      line-height: 1;
+    }
+    .header h1 {
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+    .header p {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    /* ── Spinner (loading state) ──────────────────────────────────────────── */
+    .spinner-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1rem;
+      padding: 1.5rem 0;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+    .spinner {
+      width: 40px;
+      height: 40px;
+      border: 4px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── File info ────────────────────────────────────────────────────────── */
+    .file-info {
+      display: flex;
+      align-items: flex-start;
+      gap: 1rem;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem;
+    }
+    .file-icon {
+      font-size: 2.5rem;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+    .file-meta { flex: 1; min-width: 0; }
+    .file-name {
+      font-size: 1rem;
+      font-weight: 600;
+      word-break: break-all;
+      margin-bottom: 0.4rem;
+    }
+    .file-detail {
+      font-size: 0.8rem;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+    .file-detail span {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.15rem 0.5rem;
+    }
+
+    /* ── Expiry badge ─────────────────────────────────────────────────────── */
+    .expiry {
+      font-size: 0.8rem;
+      color: var(--muted);
+      text-align: center;
+    }
+    .expiry.warning { color: #fbbf24; }
+
+    /* ── Download button ──────────────────────────────────────────────────── */
+    .btn-download {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.6rem;
+      background: var(--accent);
+      color: #0f172a;
+      border: none;
+      border-radius: 8px;
+      padding: 0.85rem 1.5rem;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+      width: 100%;
+    }
+    .btn-download:hover:not(:disabled) {
+      background: var(--accent-dark);
+      color: #fff;
+    }
+    .btn-download:active:not(:disabled) { transform: scale(0.98); }
+    .btn-download:disabled {
+      background: var(--border);
+      color: var(--muted);
+      cursor: not-allowed;
+    }
+
+    /* ── Progress ─────────────────────────────────────────────────────────── */
+    .progress-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    .progress-bar-track {
+      height: 10px;
+      background: var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress-bar-fill {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 999px;
+      width: 0%;
+      transition: width 0.1s linear;
+    }
+    .progress-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    /* ── Done / Error states ──────────────────────────────────────────────── */
+    .state-msg {
+      text-align: center;
+      padding: 1rem;
+      border-radius: 8px;
+      font-size: 1.05rem;
+      font-weight: 600;
+    }
+    .state-msg.done  { background: rgba(52,211,153,.12); color: var(--accent); }
+    .state-msg.error { background: rgba(248,113,113,.12); color: var(--error); font-size: 0.95rem; }
+
+    /* ── Hidden utility ───────────────────────────────────────────────────── */
+    .hidden { display: none !important; }
+
+    /* ── Footer ───────────────────────────────────────────────────────────── */
+    footer {
+      font-size: 0.75rem;
+      color: var(--muted);
+      text-align: center;
+    }
+    footer a { color: var(--accent); text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+
+<div class="card">
+  <!-- Header -->
+  <div class="header">
+    <span class="logo">📥</span>
+    <div>
+      <h1>P2P Share</h1>
+      <p>Transferencia directa sin servidores intermedios</p>
+    </div>
+  </div>
+
+  <!-- Loading state -->
+  <div id="state-loading" class="spinner-wrap">
+    <div class="spinner"></div>
+    <span>Cargando información del archivo…</span>
+  </div>
+
+  <!-- Ready state (file info + download button) -->
+  <div id="state-ready" class="hidden">
+    <div class="file-info">
+      <span class="file-icon" id="file-icon">📦</span>
+      <div class="file-meta">
+        <div class="file-name" id="file-name">—</div>
+        <div class="file-detail">
+          <span id="file-size">—</span>
+          <span id="file-mime">—</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Expiry (shown in ready + downloading) -->
+  <div id="expiry-wrap" class="hidden">
+    <p class="expiry" id="expiry-text"></p>
+  </div>
+
+  <!-- Download button -->
+  <button id="btn-download" class="btn-download hidden" onclick="startDownload()">
+    ⬇ Descargar archivo
+  </button>
+
+  <!-- Downloading state: progress -->
+  <div id="state-downloading" class="progress-wrap hidden">
+    <div class="progress-bar-track">
+      <div class="progress-bar-fill" id="progress-fill"></div>
+    </div>
+    <div class="progress-labels">
+      <span id="progress-pct">0%</span>
+      <span id="progress-speed">— KB/s</span>
+      <span id="progress-bytes">0 / —</span>
+    </div>
+  </div>
+
+  <!-- Done state -->
+  <div id="state-done" class="state-msg done hidden">
+    ✅ Descarga completada
+  </div>
+
+  <!-- Error state -->
+  <div id="state-error" class="state-msg error hidden">
+    ❌ Este enlace ha expirado o ya fue utilizado
+  </div>
+</div>
+
+<footer>
+  <a href="/">⚡ P2P Share</a> — Transferencia P2P • Node.js nativo • Sin dependencias
+</footer>
+
+<script>
+  'use strict';
+
+  // ── State ──────────────────────────────────────────────────────────────────
+  let TOKEN      = null;
+  let FILE_NAME  = '';
+  let FILE_SIZE  = 0;
+  let downloading = false;
+
+  // ── Init ───────────────────────────────────────────────────────────────────
+  document.addEventListener('DOMContentLoaded', init);
+
+  function init() {
+    // Extract token from URL path: /receive/<token>
+    const parts = location.pathname.split('/');
+    TOKEN = parts[parts.length - 1];
+
+    if (!TOKEN || TOKEN === 'receive') {
+      return showError('No se encontró un token en la URL.');
+    }
+
+    fetchFileInfo();
+  }
+
+  // ── Fetch metadata ─────────────────────────────────────────────────────────
+  async function fetchFileInfo() {
+    try {
+      const res = await fetch(`/api/info/${TOKEN}`);
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        return showError(data.error || 'Enlace inválido o expirado.');
+      }
+      const info = await res.json();
+      renderFileInfo(info);
+    } catch (err) {
+      showError('No se pudo conectar con el servidor.');
+    }
+  }
+
+  // ── Render file info ───────────────────────────────────────────────────────
+  function renderFileInfo(info) {
+    FILE_NAME = info.fileName || 'archivo';
+    FILE_SIZE = info.fileSize || 0;
+
+    document.getElementById('file-icon').textContent = getFileIcon(info.mimeType);
+    document.getElementById('file-name').textContent  = FILE_NAME;
+    document.getElementById('file-size').textContent  = formatBytes(FILE_SIZE);
+    document.getElementById('file-mime').textContent  = info.mimeType || 'desconocido';
+
+    // Expiry
+    if (info.expiresIn != null) {
+      const el = document.getElementById('expiry-text');
+      const mins = Math.floor(info.expiresIn / 60000);
+      el.textContent = mins > 0
+        ? `⏳ Enlace válido por ${mins} min más`
+        : '⚠️ Este enlace expira en menos de un minuto';
+      el.className = 'expiry' + (mins < 2 ? ' warning' : '');
+      show('expiry-wrap');
+    }
+
+    hide('state-loading');
+    show('state-ready');
+    show('btn-download');
+  }
+
+  // ── Start download with progress tracking ──────────────────────────────────
+  async function startDownload() {
+    if (downloading) return;
+    downloading = true;
+
+    hide('btn-download');
+    hide('state-ready');
+    hide('expiry-wrap');
+    show('state-downloading');
+
+    try {
+      await downloadWithProgress(TOKEN, FILE_NAME, FILE_SIZE);
+      hide('state-downloading');
+      show('state-done');
+    } catch (err) {
+      console.error('[download]', err);
+      hide('state-downloading');
+      showError('Ocurrió un error durante la descarga. El enlace pudo haber expirado.');
+    }
+
+    downloading = false;
+  }
+
+  // ── Core download logic with ReadableStream progress ──────────────────────
+  async function downloadWithProgress(token, fileName, fileSize) {
+    const response = await fetch(`/api/download/${token}`);
+    if (!response.ok) {
+      const data = await response.json().catch(() => ({}));
+      throw new Error(data.error || `HTTP ${response.status}`);
+    }
+
+    const reader   = response.body.getReader();
+    const chunks   = [];
+    let received   = 0;
+    let lastTime   = Date.now();
+    let lastBytes  = 0;
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+
+      chunks.push(value);
+      received += value.length;
+
+      // Speed calculation (rolling ~500ms window)
+      const now    = Date.now();
+      const elapsed = now - lastTime;
+      if (elapsed >= 500) {
+        const speed = (received - lastBytes) / (elapsed / 1000);
+        updateProgress(received, fileSize, speed);
+        lastTime  = now;
+        lastBytes = received;
+      } else {
+        updateProgress(received, fileSize, null);
+      }
+    }
+
+    // Build blob and trigger browser download
+    const blob = new Blob(chunks);
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement('a');
+    a.href     = url;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  // ── Update progress UI ─────────────────────────────────────────────────────
+  function updateProgress(received, total, speed) {
+    const pct  = total > 0 ? Math.min(100, (received / total) * 100) : 0;
+    const fill = document.getElementById('progress-fill');
+    const pctEl = document.getElementById('progress-pct');
+    const speedEl = document.getElementById('progress-speed');
+    const bytesEl = document.getElementById('progress-bytes');
+
+    fill.style.width   = pct.toFixed(1) + '%';
+    pctEl.textContent  = pct.toFixed(0) + '%';
+    bytesEl.textContent = `${formatBytes(received)} / ${formatBytes(total)}`;
+
+    if (speed !== null) {
+      speedEl.textContent = `${formatBytes(Math.round(speed))}/s`;
+    }
+  }
+
+  // ── Show error state ───────────────────────────────────────────────────────
+  function showError(msg) {
+    hide('state-loading');
+    hide('state-ready');
+    hide('btn-download');
+    hide('state-downloading');
+    hide('expiry-wrap');
+    const el = document.getElementById('state-error');
+    if (msg) el.textContent = '❌ ' + msg;
+    el.classList.remove('hidden');
+  }
+
+  // ── Utilities ──────────────────────────────────────────────────────────────
+  function show(id) { document.getElementById(id).classList.remove('hidden'); }
+  function hide(id) { document.getElementById(id).classList.add('hidden'); }
+
+  function formatBytes(bytes) {
+    if (bytes < 1024)          return bytes + ' B';
+    if (bytes < 1_048_576)     return (bytes / 1024).toFixed(1) + ' KB';
+    if (bytes < 1_073_741_824) return (bytes / 1_048_576).toFixed(2) + ' MB';
+    return (bytes / 1_073_741_824).toFixed(2) + ' GB';
+  }
+
+  function getFileIcon(mimeType) {
+    if (!mimeType) return '📦';
+    if (mimeType.startsWith('image/'))  return '🖼️';
+    if (mimeType.startsWith('video/'))  return '🎬';
+    if (mimeType.startsWith('audio/'))  return '🎵';
+    if (mimeType.startsWith('text/'))   return '📄';
+    if (mimeType === 'application/pdf') return '📄';
+    if (mimeType.includes('zip') || mimeType.includes('tar') ||
+        mimeType.includes('rar') || mimeType.includes('7z'))  return '🗜️';
+    return '📦';
+  }
+</script>
+</body>
+</html>

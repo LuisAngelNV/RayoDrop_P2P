@@ -73,9 +73,12 @@ Al finalizar informa:
   - [x] Validación de Path Traversal (secuencias `../`, null-bytes, directorios)
   - [x] Endpoints: `/api/share`, `/api/info/:token`, `/api/download/:token`, `/api/revoke/:token`
   - [x] 17/17 tests unitarios pasados
-- [ ] **Fase 2: Interfaz Web Embebida (Emisor y Receptor)**
-  - Construir la UI del emisor (Drag & Drop, generación de enlace y código QR nativo en SVG/Canvas).
-  - Construir la UI del receptor (Página limpia de descarga con barra de progreso).
+- [x] **Fase 2: Interfaz Web Embebida (Emisor y Receptor)** ✅
+  - [x] Generador nativo de códigos QR en JS puro sin dependencias (`public/qr.js`) con soporte de GF(256), Reed-Solomon y exportación SVG inline.
+  - [x] UI del emisor (`public/index.html`): Drag & Drop, selección de archivos, timer de expiración, renderizado QR nativo y copiado al portapapeles.
+  - [x] UI del receptor (`public/receive.html`): Carga de metadata, visor de tipo de archivo y descarga en streaming con barra de progreso interactiva (velocidad KB/s y bytes recibidos).
+  - [x] Integración en `server.js`: Carga de vistas estáticas desde `/public` y servicio del bundle QR.
+  - [x] 31/31 tests automatizados pasados en `test.js`.
 - [ ] **Fase 3: Pruebas de Transferencia y Seguridad**
   - Pruebas con archivos pequeños y grandes en red local.
   - Validación de seguridad (control de accesos, tokens únicos, mitigación de path traversal).

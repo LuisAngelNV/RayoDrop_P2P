@@ -149,6 +149,15 @@ const server = http.createServer(async (req, res) => {
       return serveReceiverUI(req, res, token);
     }
 
+    // ── GET /qr.js → Archivo estático desde public/ ────────────────────────
+    if (method === 'GET' && pathname === '/qr.js') {
+      const fp = path.join(__dirname, 'public', 'qr.js');
+      if (!fs.existsSync(fp)) return sendError(res, 404, 'qr.js not found');
+      res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8' });
+      fs.createReadStream(fp).pipe(res);
+      return;
+    }
+
     // ── POST /api/share → Registrar archivo ────────────────────────────────
     if (method === 'POST' && pathname === '/api/share') {
       return handleShare(req, res);
@@ -297,77 +306,26 @@ function handleDownload(req, res, token) {
   stream.pipe(res);
 }
 
-// ─── UI: Emisor (placeholder para Fase 2) ────────────────────────────────────
+// ─── UI: Emisor ───────────────────────────────────────────────────────────────
 function serveSenderUI(req, res) {
-  const html = buildSenderPlaceholder();
-  res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-  res.end(html);
+  const filePath = path.join(__dirname, 'public', 'index.html');
+  fs.readFile(filePath, (err, data) => {
+    if (err) { res.writeHead(500); res.end('Error loading UI'); return; }
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+    res.end(data);
+  });
 }
 
-// ─── UI: Receptor (placeholder para Fase 2) ───────────────────────────────────
+// ─── UI: Receptor ─────────────────────────────────────────────────────────────
 function serveReceiverUI(req, res, token) {
-  const html = buildReceiverPlaceholder(token);
-  res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-  res.end(html);
+  const filePath = path.join(__dirname, 'public', 'receive.html');
+  fs.readFile(filePath, (err, data) => {
+    if (err) { res.writeHead(500); res.end('Error loading UI'); return; }
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+    res.end(data);
+  });
 }
 
-// ─── Placeholders de UI (Fase 2 los reemplazará) ─────────────────────────────
-function buildSenderPlaceholder() {
-  return /* html */ `<!DOCTYPE html>
-<html lang="es">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>P2P Share — Emisor</title>
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: system-ui, sans-serif; background: #0f172a; color: #e2e8f0;
-           display: flex; flex-direction: column; align-items: center;
-           justify-content: center; min-height: 100vh; gap: 1.5rem; padding: 2rem; }
-    h1  { font-size: 1.8rem; color: #38bdf8; }
-    p   { color: #94a3b8; font-size: 0.95rem; text-align: center; max-width: 480px; }
-    .badge { background: #1e293b; border: 1px solid #334155; border-radius: 8px;
-             padding: 0.75rem 1.5rem; font-family: monospace; font-size: 0.9rem; color: #7dd3fc; }
-    .status { font-size: 0.8rem; color: #64748b; margin-top: 0.5rem; }
-  </style>
-</head>
-<body>
-  <h1>⚡ P2P Share</h1>
-  <p>Motor backend activo. La interfaz de usuario (Fase 2) se construirá próximamente.</p>
-  <div class="badge">Servidor corriendo en http://${LOCAL_IP}:${PORT}</div>
-  <p class="status">Node.js ${process.version} · Sin dependencias externas</p>
-</body>
-</html>`;
-}
-
-function buildReceiverPlaceholder(token) {
-  return /* html */ `<!DOCTYPE html>
-<html lang="es">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>P2P Share — Receptor</title>
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: system-ui, sans-serif; background: #0f172a; color: #e2e8f0;
-           display: flex; flex-direction: column; align-items: center;
-           justify-content: center; min-height: 100vh; gap: 1.5rem; padding: 2rem; }
-    h1 { font-size: 1.8rem; color: #34d399; }
-    p  { color: #94a3b8; font-size: 0.95rem; text-align: center; max-width: 480px; }
-    a  { display: inline-block; margin-top: 1rem; padding: 0.75rem 2rem;
-         background: #0ea5e9; color: #fff; border-radius: 8px; text-decoration: none;
-         font-weight: 600; font-size: 1rem; }
-    a:hover { background: #0284c7; }
-  </style>
-</head>
-<body>
-  <h1>📥 Descargar Archivo</h1>
-  <p>La interfaz completa de descarga se construirá en la Fase 2.<br>
-     Por ahora puedes descargar directamente.</p>
-  <a href="/api/download/${token}">⬇ Descargar ahora</a>
-</body>
-</html>`;
-}
 
 // ─── Utilitarios ──────────────────────────────────────────────────────────────
 function formatBytes(bytes) {

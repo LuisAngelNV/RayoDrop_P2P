@@ -1,0 +1,917 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>P2P Share</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpolygon points='18,2 8,18 15,18 14,30 24,14 17,14' fill='%230ea5e9'/%3E%3C/svg%3E">
+  <script src="/qr.js"></script>
+  <style>
+    /* ── Reset & base ─────────────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:          #0f172a;
+      --bg-card:     #1e293b;
+      --bg-input:    #0f172a;
+      --border:      #334155;
+      --border-drag: #0ea5e9;
+      --accent-blue: #0ea5e9;
+      --accent-green:#34d399;
+      --text:        #e2e8f0;
+      --text-muted:  #94a3b8;
+      --text-dim:    #64748b;
+      --danger:      #f87171;
+      --radius:      12px;
+      --radius-sm:   8px;
+      --shadow:      0 4px 24px rgba(0,0,0,.45);
+    }
+
+    @media (prefers-color-scheme: light) {
+      :root {
+        --bg:          #f1f5f9;
+        --bg-card:     #ffffff;
+        --bg-input:    #f8fafc;
+        --border:      #cbd5e1;
+        --text:        #0f172a;
+        --text-muted:  #475569;
+        --text-dim:    #94a3b8;
+        --shadow:      0 4px 24px rgba(0,0,0,.12);
+      }
+    }
+
+    html, body {
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font-size: 16px;
+      line-height: 1.5;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2rem 1rem 4rem;
+      gap: 1.5rem;
+    }
+
+    /* ── Header ───────────────────────────────────────────────────────────── */
+    .header {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .logo-svg {
+      width: 36px;
+      height: 36px;
+      flex-shrink: 0;
+    }
+
+    .header h1 {
+      font-size: 1.75rem;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      background: linear-gradient(135deg, var(--accent-blue), var(--accent-green));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    /* ── Card shell ───────────────────────────────────────────────────────── */
+    .card {
+      width: 100%;
+      max-width: 560px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.75rem;
+      box-shadow: var(--shadow);
+    }
+
+    /* ── Drop Zone ────────────────────────────────────────────────────────── */
+    .drop-zone {
+      border: 2px dashed var(--border);
+      border-radius: var(--radius);
+      padding: 2.5rem 1.5rem;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color .2s, background .2s, transform .15s;
+      background: transparent;
+      user-select: none;
+      position: relative;
+    }
+
+    .drop-zone:hover {
+      border-color: var(--accent-blue);
+      background: rgba(14, 165, 233, .04);
+    }
+
+    .drop-zone.dragover {
+      border-color: var(--accent-blue);
+      background: rgba(14, 165, 233, .08);
+      transform: scale(1.015);
+      box-shadow: 0 0 0 4px rgba(14, 165, 233, .15);
+    }
+
+    .drop-zone.has-file {
+      border-color: var(--accent-green);
+      border-style: solid;
+      background: rgba(52, 211, 153, .04);
+    }
+
+    .drop-zone-icon {
+      font-size: 3rem;
+      line-height: 1;
+      margin-bottom: 0.75rem;
+      display: block;
+      transition: transform .2s;
+    }
+
+    .drop-zone.dragover .drop-zone-icon {
+      transform: translateY(-4px) scale(1.1);
+    }
+
+    .drop-zone-label {
+      font-size: 1rem;
+      color: var(--text-muted);
+      margin-bottom: 1rem;
+    }
+
+    .drop-zone-label strong {
+      color: var(--accent-blue);
+    }
+
+    #file-input { display: none; }
+
+    .btn-select {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      background: var(--accent-blue);
+      color: #fff;
+      border: none;
+      border-radius: var(--radius-sm);
+      padding: 0.6rem 1.25rem;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background .15s, transform .1s;
+    }
+
+    .btn-select:hover { background: #0284c7; }
+    .btn-select:active { transform: scale(.97); }
+
+    /* ── File info ────────────────────────────────────────────────────────── */
+    .file-info {
+      display: none;
+      margin-top: 1.25rem;
+      padding: 0.9rem 1rem;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      gap: 0.75rem;
+      align-items: flex-start;
+    }
+
+    .file-info.visible { display: flex; }
+
+    .file-icon { font-size: 2rem; flex-shrink: 0; line-height: 1; }
+
+    .file-details { flex: 1; min-width: 0; }
+
+    .file-name {
+      font-weight: 600;
+      font-size: 0.95rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .file-meta {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 0.2rem;
+    }
+
+    /* ── Path input ───────────────────────────────────────────────────────── */
+    .path-section {
+      display: none;
+      margin-top: 1.1rem;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+
+    .path-section.visible { display: flex; }
+
+    .path-label {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .path-hint {
+      font-size: 0.75rem;
+      color: var(--text-dim);
+    }
+
+    .path-input-wrap {
+      display: flex;
+      gap: 0.5rem;
+      align-items: stretch;
+    }
+
+    #file-path {
+      flex: 1;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 0.55rem 0.8rem;
+      font-size: 0.85rem;
+      color: var(--text);
+      font-family: 'Courier New', monospace;
+      transition: border-color .15s;
+      min-width: 0;
+    }
+
+    #file-path:focus {
+      outline: none;
+      border-color: var(--accent-blue);
+      box-shadow: 0 0 0 3px rgba(14,165,233,.15);
+    }
+
+    /* ── Action button ────────────────────────────────────────────────────── */
+    .btn-share {
+      display: none;
+      width: 100%;
+      margin-top: 1.1rem;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      background: linear-gradient(135deg, var(--accent-blue), #0369a1);
+      color: #fff;
+      border: none;
+      border-radius: var(--radius-sm);
+      padding: 0.8rem 1.5rem;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      letter-spacing: .3px;
+      transition: opacity .15s, transform .1s;
+    }
+
+    .btn-share.visible { display: flex; }
+    .btn-share:hover { opacity: .92; }
+    .btn-share:active { transform: scale(.98); }
+    .btn-share:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+
+    /* ── Share panel ──────────────────────────────────────────────────────── */
+    .share-panel {
+      display: none;
+      flex-direction: column;
+      gap: 1.25rem;
+      margin-top: 1.5rem;
+    }
+
+    .share-panel.visible { display: flex; }
+
+    .share-panel-header {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--accent-green);
+      text-transform: uppercase;
+      letter-spacing: .6px;
+    }
+
+    .share-panel-header::before {
+      content: '';
+      display: inline-block;
+      width: 8px; height: 8px;
+      background: var(--accent-green);
+      border-radius: 50%;
+      animation: blink 1.4s ease-in-out infinite;
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50%       { opacity: 0.3; }
+    }
+
+    /* ── Link box ─────────────────────────────────────────────────────────── */
+    .link-box {
+      display: flex;
+      gap: 0.5rem;
+      align-items: stretch;
+    }
+
+    #share-url {
+      flex: 1;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 0.55rem 0.8rem;
+      font-size: 0.82rem;
+      color: var(--accent-blue);
+      font-family: 'Courier New', monospace;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      cursor: text;
+      user-select: all;
+    }
+
+    .btn-copy {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 0 0.9rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text);
+      cursor: pointer;
+      transition: background .15s, border-color .15s;
+      white-space: nowrap;
+    }
+
+    .btn-copy:hover { border-color: var(--accent-blue); color: var(--accent-blue); }
+    .btn-copy.copied { border-color: var(--accent-green); color: var(--accent-green); }
+
+    /* ── QR container ─────────────────────────────────────────────────────── */
+    #qr-container {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: #fff;
+      border-radius: var(--radius-sm);
+      padding: 1rem;
+    }
+
+    #qr-container svg {
+      max-width: 200px;
+      height: auto;
+      display: block;
+    }
+
+    .qr-label {
+      text-align: center;
+      font-size: 0.78rem;
+      color: var(--text-dim);
+      margin-top: 0.4rem;
+    }
+
+    /* ── Timer ────────────────────────────────────────────────────────────── */
+    .timer-row {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    #timer-value {
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+    }
+
+    #timer-value.warning { color: var(--danger); }
+
+    .timer-bar-wrap {
+      flex: 1;
+      height: 4px;
+      background: var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    #timer-bar {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent-blue), var(--accent-green));
+      border-radius: 999px;
+      transition: width .9s linear, background .5s;
+      width: 100%;
+    }
+
+    #timer-bar.warning {
+      background: var(--danger);
+    }
+
+    /* ── Revoke button ────────────────────────────────────────────────────── */
+    .btn-revoke {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      background: transparent;
+      border: 1px solid var(--danger);
+      border-radius: var(--radius-sm);
+      padding: 0.6rem 1rem;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--danger);
+      cursor: pointer;
+      transition: background .15s;
+    }
+
+    .btn-revoke:hover { background: rgba(248,113,113,.08); }
+
+    /* ── Toast ────────────────────────────────────────────────────────────── */
+    #toast {
+      position: fixed;
+      bottom: 1.5rem;
+      left: 50%;
+      transform: translateX(-50%) translateY(120%);
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 0.7rem 1.25rem;
+      font-size: 0.88rem;
+      color: var(--text);
+      box-shadow: var(--shadow);
+      transition: transform .3s cubic-bezier(.34,1.56,.64,1);
+      white-space: nowrap;
+      z-index: 999;
+      max-width: 90vw;
+    }
+
+    #toast.show { transform: translateX(-50%) translateY(0); }
+    #toast.error { border-color: var(--danger); color: var(--danger); }
+    #toast.success { border-color: var(--accent-green); color: var(--accent-green); }
+
+    /* ── Spinner ──────────────────────────────────────────────────────────── */
+    .spinner {
+      display: inline-block;
+      width: 16px; height: 16px;
+      border: 2px solid rgba(255,255,255,.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin .6s linear infinite;
+      vertical-align: middle;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Footer ───────────────────────────────────────────────────────────── */
+    footer {
+      font-size: 0.75rem;
+      color: var(--text-dim);
+      text-align: center;
+    }
+
+    footer a { color: var(--text-dim); text-decoration: underline; }
+
+    /* ── Responsive ───────────────────────────────────────────────────────── */
+    @media (max-width: 480px) {
+      body { padding: 1.25rem 0.75rem 3rem; }
+      .card { padding: 1.25rem; }
+      .drop-zone { padding: 2rem 1rem; }
+      .header h1 { font-size: 1.4rem; }
+      .link-box { flex-direction: column; }
+      .btn-copy { padding: 0.55rem 1rem; justify-content: center; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ── Header ─────────────────────────────────────────────────────────────── -->
+  <header class="header">
+    <svg class="logo-svg" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <defs>
+        <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#0ea5e9"/>
+          <stop offset="100%" stop-color="#34d399"/>
+        </linearGradient>
+      </defs>
+      <polygon points="18,2 8,18 15,18 14,30 24,14 17,14" fill="url(#lg)"/>
+    </svg>
+    <h1>P2P Share</h1>
+  </header>
+
+  <!-- ── Main card ──────────────────────────────────────────────────────────── -->
+  <main class="card" id="main-card">
+
+    <!-- Drop zone -->
+    <div class="drop-zone" id="drop-zone" role="button" tabindex="0"
+         aria-label="Zona para arrastrar y soltar archivos">
+      <span class="drop-zone-icon" id="dz-icon">📂</span>
+      <p class="drop-zone-label">
+        <strong>Arrastra un archivo aquí</strong><br>
+        o haz clic para seleccionarlo
+      </p>
+      <button class="btn-select" id="btn-select" type="button">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        Seleccionar archivo
+      </button>
+      <input type="file" id="file-input" aria-label="Seleccionar archivo">
+    </div>
+
+    <!-- File info -->
+    <div class="file-info" id="file-info" aria-live="polite">
+      <div class="file-icon" id="file-icon">📄</div>
+      <div class="file-details">
+        <div class="file-name" id="file-name">—</div>
+        <div class="file-meta" id="file-meta">—</div>
+      </div>
+    </div>
+
+    <!-- Path input -->
+    <div class="path-section" id="path-section">
+      <label class="path-label" for="file-path">📁 Ruta absoluta del archivo</label>
+      <p class="path-hint">
+        El servidor local necesita la ruta completa del archivo para servirlo directamente
+        (ej. <code>C:\Users\Luis Angel\Documents\foto.jpg</code>).
+        Se autocompletó desde el sistema — verifica que sea correcta antes de compartir.
+      </p>
+      <div class="path-input-wrap">
+        <input type="text" id="file-path" placeholder="C:\ruta\completa\al\archivo.ext"
+               spellcheck="false" autocomplete="off">
+      </div>
+    </div>
+
+    <!-- Share button -->
+    <button class="btn-share" id="btn-share" type="button">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+      Compartir archivo
+    </button>
+
+    <!-- Share panel (shown after successful share) -->
+    <div class="share-panel" id="share-panel" aria-live="polite">
+
+      <div class="share-panel-header">Compartiendo activo</div>
+
+      <!-- URL + copy button -->
+      <div class="link-box">
+        <input type="text" id="share-url" readonly aria-label="URL de descarga">
+        <button class="btn-copy" id="btn-copy" type="button">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          Copiar URL
+        </button>
+      </div>
+
+      <!-- QR code -->
+      <div id="qr-container" aria-label="Código QR de descarga"></div>
+      <p class="qr-label">Escanea con la cámara para descargar en otro dispositivo</p>
+
+      <!-- Countdown timer -->
+      <div class="timer-row">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        Expira en: <strong id="timer-value">10:00</strong>
+        <div class="timer-bar-wrap">
+          <div id="timer-bar"></div>
+        </div>
+      </div>
+
+      <!-- Revoke -->
+      <button class="btn-revoke" id="btn-revoke" type="button">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        Cancelar compartir
+      </button>
+
+    </div><!-- /.share-panel -->
+  </main>
+
+  <!-- ── Footer ─────────────────────────────────────────────────────────────── -->
+  <footer>
+    P2P Share &mdash; Sin almacenamiento en servidor &middot; 0 dependencias externas
+  </footer>
+
+  <!-- ── Toast notification ─────────────────────────────────────────────────── -->
+  <div id="toast" role="alert" aria-live="assertive"></div>
+
+  <!-- ── Application script ─────────────────────────────────────────────────── -->
+  <script>
+  'use strict';
+
+  // ── State ────────────────────────────────────────────────────────────────────
+  const state = {
+    file:       null,   // File object from input/drop
+    token:      null,   // Active share token
+    shareURL:   null,   // Full download URL
+    timerID:    null,   // setInterval id for countdown
+    ttlMs:      10 * 60 * 1000, // 10 minutes in ms
+    expiresAt:  null,   // Date.now() + ttlMs when share created
+  };
+
+  // ── DOM refs ─────────────────────────────────────────────────────────────────
+  const dropZone    = document.getElementById('drop-zone');
+  const fileInput   = document.getElementById('file-input');
+  const btnSelect   = document.getElementById('btn-select');
+  const fileInfo    = document.getElementById('file-info');
+  const fileIcon    = document.getElementById('file-icon');
+  const fileName    = document.getElementById('file-name');
+  const fileMeta    = document.getElementById('file-meta');
+  const pathSection = document.getElementById('path-section');
+  const filePathEl  = document.getElementById('file-path');
+  const btnShare    = document.getElementById('btn-share');
+  const sharePanel  = document.getElementById('share-panel');
+  const shareUrl    = document.getElementById('share-url');
+  const btnCopy     = document.getElementById('btn-copy');
+  const qrContainer = document.getElementById('qr-container');
+  const timerValue  = document.getElementById('timer-value');
+  const timerBar    = document.getElementById('timer-bar');
+  const btnRevoke   = document.getElementById('btn-revoke');
+  const dzIcon      = document.getElementById('dz-icon');
+  const toast       = document.getElementById('toast');
+
+  // ── Utility helpers ───────────────────────────────────────────────────────────
+  function formatBytes(bytes) {
+    if (bytes < 1024)          return `${bytes} B`;
+    if (bytes < 1_048_576)     return `${(bytes / 1024).toFixed(1)} KB`;
+    if (bytes < 1_073_741_824) return `${(bytes / 1_048_576).toFixed(2)} MB`;
+    return `${(bytes / 1_073_741_824).toFixed(2)} GB`;
+  }
+
+  function fileTypeIcon(mime, name) {
+    if (!mime) mime = '';
+    if (mime.startsWith('image/'))  return '🖼️';
+    if (mime.startsWith('video/'))  return '🎬';
+    if (mime.startsWith('audio/'))  return '🎵';
+    if (mime.startsWith('text/'))   return '📝';
+    if (mime.includes('pdf'))       return '📕';
+    if (mime.includes('zip') || mime.includes('rar') || mime.includes('7z')) return '🗜️';
+    if (mime.includes('word') || (name && /\.(doc|docx)$/i.test(name))) return '📄';
+    return '📦';
+  }
+
+  function formatTime(ms) {
+    if (ms <= 0) return '0:00';
+    const totalSec = Math.ceil(ms / 1000);
+    const m = Math.floor(totalSec / 60);
+    const s = totalSec % 60;
+    return `${m}:${String(s).padStart(2, '0')}`;
+  }
+
+  // ── Toast ─────────────────────────────────────────────────────────────────────
+  let toastTimer = null;
+  function showToast(msg, type = 'info', durationMs = 3200) {
+    clearTimeout(toastTimer);
+    toast.textContent = msg;
+    toast.className = `show ${type}`;
+    toastTimer = setTimeout(() => { toast.className = ''; }, durationMs);
+  }
+
+  // ── Drop zone interactions ────────────────────────────────────────────────────
+  dropZone.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'copy';
+    dropZone.classList.add('dragover');
+    dzIcon.textContent = '📥';
+  });
+
+  dropZone.addEventListener('dragleave', (e) => {
+    // Only fire if leaving the drop zone itself (not child elements)
+    if (!dropZone.contains(e.relatedTarget)) {
+      dropZone.classList.remove('dragover');
+      dzIcon.textContent = state.file ? '✅' : '📂';
+    }
+  });
+
+  dropZone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    dropZone.classList.remove('dragover');
+    const files = e.dataTransfer.files;
+    if (files && files.length > 0) {
+      handleFileSelection(files[0]);
+    }
+  });
+
+  dropZone.addEventListener('click', (e) => {
+    // Don't trigger when clicking the button itself (it handles its own click)
+    if (e.target === btnSelect || btnSelect.contains(e.target)) return;
+    fileInput.click();
+  });
+
+  dropZone.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      fileInput.click();
+    }
+  });
+
+  btnSelect.addEventListener('click', (e) => {
+    e.stopPropagation();
+    fileInput.click();
+  });
+
+  fileInput.addEventListener('change', () => {
+    if (fileInput.files.length > 0) {
+      handleFileSelection(fileInput.files[0]);
+    }
+  });
+
+  // ── File selection handler ────────────────────────────────────────────────────
+  function handleFileSelection(file) {
+    state.file = file;
+
+    // Update drop zone appearance
+    dropZone.classList.remove('dragover');
+    dropZone.classList.add('has-file');
+    dzIcon.textContent = '✅';
+
+    // Show file info
+    fileIcon.textContent = fileTypeIcon(file.type, file.name);
+    fileName.textContent = file.name;
+    fileMeta.textContent = `${formatBytes(file.size)}  ·  ${file.type || 'tipo desconocido'}`;
+    fileInfo.classList.add('visible');
+
+    // Handle the path input
+    // In standard browser environments, file.path is not available.
+    // We show the path input so the user can confirm/enter the absolute path.
+    // Electron/NW.js environments expose file.path.
+    const knownPath = file.path || '';
+    filePathEl.value = knownPath;
+    pathSection.classList.add('visible');
+
+    if (!knownPath) {
+      showToast('⚠️ Escribe la ruta absoluta del archivo en el campo de abajo', 'info', 5000);
+    }
+
+    // Show share button
+    btnShare.classList.add('visible');
+
+    // If a share was active, reset it
+    if (state.token) {
+      revokeActive(false);
+    }
+    sharePanel.classList.remove('visible');
+  }
+
+  // ── Share ─────────────────────────────────────────────────────────────────────
+  btnShare.addEventListener('click', async () => {
+    const filePath = filePathEl.value.trim();
+    if (!filePath) {
+      showToast('❌ Escribe la ruta absoluta del archivo', 'error');
+      filePathEl.focus();
+      return;
+    }
+
+    // Disable button, show spinner
+    btnShare.disabled = true;
+    btnShare.innerHTML = `<span class="spinner"></span> Compartiendo…`;
+
+    try {
+      const res = await fetch('/api/share', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ filePath }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(data.error || `Error ${res.status}`);
+      }
+
+      // Store state
+      state.token     = data.token;
+      state.shareURL  = data.downloadURL;
+      state.expiresAt = Date.now() + state.ttlMs;
+
+      // Show share panel
+      shareUrl.value = data.downloadURL;
+      renderQR(data.downloadURL);
+      startTimer();
+      sharePanel.classList.add('visible');
+
+      // Reset share button
+      btnShare.disabled = false;
+      btnShare.innerHTML = `
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+        Compartir archivo`;
+
+      showToast('✅ ¡Archivo listo para compartir!', 'success');
+
+    } catch (err) {
+      btnShare.disabled = false;
+      btnShare.innerHTML = `
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+        Compartir archivo`;
+      showToast(`❌ ${err.message}`, 'error', 5000);
+    }
+  });
+
+  // ── QR rendering ─────────────────────────────────────────────────────────────
+  function renderQR(url) {
+    qrContainer.innerHTML = '';
+    if (window.QR && typeof window.QR.svg === 'function') {
+      try {
+        qrContainer.innerHTML = window.QR.svg(url, { scale: 6, margin: 4 });
+      } catch (e) {
+        qrContainer.innerHTML = '<p style="color:var(--text-dim);font-size:.8rem;padding:1rem">QR no disponible</p>';
+      }
+    } else {
+      qrContainer.innerHTML = '<p style="color:var(--text-dim);font-size:.8rem;padding:1rem">Cargando QR…</p>';
+    }
+  }
+
+  // ── Copy URL ──────────────────────────────────────────────────────────────────
+  btnCopy.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(shareUrl.value);
+      btnCopy.classList.add('copied');
+      btnCopy.textContent = '✓ Copiado';
+      showToast('✅ URL copiada al portapapeles', 'success');
+      setTimeout(() => {
+        btnCopy.classList.remove('copied');
+        btnCopy.innerHTML = `
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          Copiar URL`;
+      }, 2000);
+    } catch {
+      // Fallback: select the input text
+      shareUrl.select();
+      showToast('⚠️ Selecciona el texto y copia manualmente', 'info');
+    }
+  });
+
+  // ── Countdown timer ───────────────────────────────────────────────────────────
+  function startTimer() {
+    clearInterval(state.timerID);
+    state.timerID = setInterval(() => {
+      const remaining = state.expiresAt - Date.now();
+      if (remaining <= 0) {
+        clearInterval(state.timerID);
+        timerValue.textContent = '0:00';
+        timerBar.style.width = '0%';
+        timerValue.classList.add('warning');
+        timerBar.classList.add('warning');
+        showToast('⏰ El enlace ha expirado', 'error', 6000);
+        resetUI();
+        return;
+      }
+
+      const pct = Math.min(100, (remaining / state.ttlMs) * 100);
+      timerValue.textContent = formatTime(remaining);
+      timerBar.style.width = `${pct}%`;
+
+      const isWarning = remaining < 60_000; // last minute
+      timerValue.classList.toggle('warning', isWarning);
+      timerBar.classList.toggle('warning', isWarning);
+    }, 1000);
+  }
+
+  // ── Revoke ────────────────────────────────────────────────────────────────────
+  btnRevoke.addEventListener('click', () => revokeActive(true));
+
+  async function revokeActive(notify = true) {
+    if (!state.token) return;
+
+    const tokenToRevoke = state.token;
+    clearInterval(state.timerID);
+    state.token    = null;
+    state.shareURL = null;
+
+    try {
+      await fetch(`/api/revoke/${tokenToRevoke}`, { method: 'DELETE' });
+    } catch {
+      // Network error — token may have already expired; ignore
+    }
+
+    if (notify) {
+      showToast('🔒 Compartir cancelado', 'info');
+    }
+
+    resetUI();
+  }
+
+  // ── Reset UI to initial state ─────────────────────────────────────────────────
+  function resetUI() {
+    clearInterval(state.timerID);
+    state.token    = null;
+    state.shareURL = null;
+    state.file     = null;
+
+    // Drop zone
+    dropZone.classList.remove('has-file', 'dragover');
+    dzIcon.textContent = '📂';
+
+    // Hide panels
+    fileInfo.classList.remove('visible');
+    pathSection.classList.remove('visible');
+    btnShare.classList.remove('visible');
+    sharePanel.classList.remove('visible');
+
+    // Reset fields
+    filePathEl.value = '';
+    shareUrl.value   = '';
+    qrContainer.innerHTML = '';
+    timerValue.textContent = '10:00';
+    timerValue.classList.remove('warning');
+    timerBar.style.width = '100%';
+    timerBar.classList.remove('warning');
+    fileInput.value = '';
+  }
+
+  </script>
+</body>
+</html>
