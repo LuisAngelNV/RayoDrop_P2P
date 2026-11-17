@@ -6,12 +6,19 @@
 ---
 
 <p align="center">
-  <img src="docs/screenshots/rayodrop-dashboard.jpg" alt="RayoDrop Dashboard Emisor" width="68%" style="border-radius: 14px; vertical-align: middle; box-shadow: 0 16px 36px rgba(0,0,0,0.4);" />
+  <img src="docs/screenshots/rayodrop-browser.png" alt="RayoDrop en ejecución en navegador integrado" width="100%" style="border-radius: 14px; box-shadow: 0 16px 36px rgba(0,0,0,0.4);" />
+</p>
+<p align="center">
+  <em>⚡ RayoDrop en ejecución real: Detección automática de dispositivos en la red Wi-Fi y carga directa por arrastre.</em>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/rayodrop-dashboard.jpg" alt="RayoDrop Dashboard Emisor con QR y PIN" width="68%" style="border-radius: 14px; vertical-align: middle; box-shadow: 0 16px 36px rgba(0,0,0,0.4);" />
   &nbsp;
   <img src="docs/screenshots/rayodrop-mobile-receive.jpg" alt="RayoDrop Móvil Receptor" width="28%" style="border-radius: 14px; vertical-align: middle; box-shadow: 0 16px 36px rgba(0,0,0,0.4);" />
 </p>
 <p align="center">
-  <em>Izquierda: Dashboard de escritorio (Emisor con detección Wi-Fi, QR y PIN) &nbsp;|&nbsp; Derecha: Vista móvil responsiva (Receptor)</em>
+  <em>Izquierda: Modo de compartición dual (QR para móviles y PIN de 6 dígitos para PC) &nbsp;|&nbsp; Derecha: Vista móvil responsiva del receptor</em>
 </p>
 
 ---
@@ -118,7 +125,8 @@ P2P/
 ├── test_phase3.js             # Suite de pruebas de seguridad y memoria (Fase 3)
 ├── docs/
 │   └── screenshots/
-│       ├── rayodrop-dashboard.jpg      # Captura del dashboard de escritorio
+│       ├── rayodrop-browser.png        # Captura real en vivo desde el navegador
+│       ├── rayodrop-dashboard.jpg      # Captura del dashboard con QR y PIN
 │       └── rayodrop-mobile-receive.jpg  # Captura de la vista móvil receptora
 ├── lib/
 │   ├── network.js             # Detección de IP local LAN IPv4 (RFC 1918)
