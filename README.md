@@ -15,10 +15,10 @@
 <p align="center">
   <img src="docs/screenshots/rayodrop-dashboard.jpg" alt="RayoDrop Dashboard Emisor con QR y PIN" width="68%" style="border-radius: 14px; vertical-align: middle; box-shadow: 0 16px 36px rgba(0,0,0,0.4);" />
   &nbsp;
-  <img src="docs/screenshots/rayodrop-mobile-receive.jpg" alt="RayoDrop Móvil Receptor" width="28%" style="border-radius: 14px; vertical-align: middle; box-shadow: 0 16px 36px rgba(0,0,0,0.4);" />
+  <img src="docs/screenshots/rayodrop-mobile-receive.png" alt="RayoDrop Móvil Receptor Real" width="28%" style="border-radius: 14px; vertical-align: middle; box-shadow: 0 16px 36px rgba(0,0,0,0.4);" />
 </p>
 <p align="center">
-  <em>Izquierda: Modo de compartición dual (QR para móviles y PIN de 6 dígitos para PC) &nbsp;|&nbsp; Derecha: Vista móvil responsiva del receptor</em>
+  <em>Izquierda: Modo de compartición dual (QR para móviles y PIN de 6 dígitos para PC) &nbsp;|&nbsp; Derecha: Vista móvil responsiva real del receptor</em>
 </p>
 
 ---
@@ -127,7 +127,7 @@ P2P/
 │   └── screenshots/
 │       ├── rayodrop-browser.png        # Captura real en vivo desde el navegador
 │       ├── rayodrop-dashboard.jpg      # Captura del dashboard con QR y PIN
-│       └── rayodrop-mobile-receive.jpg  # Captura de la vista móvil receptora
+│       └── rayodrop-mobile-receive.png # Captura real de la vista móvil receptora
 ├── lib/
 │   ├── network.js             # Detección de IP local LAN IPv4 (RFC 1918)
 │   └── tokenStore.js          # Almacenamiento efímero de tokens y alias PIN en RAM
