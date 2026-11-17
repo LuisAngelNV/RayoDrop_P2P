@@ -1,52 +1,88 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" data-theme="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>P2P Share — Compartir Archivos en LAN</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpolygon points='18,2 8,18 15,18 14,30 24,14 17,14' fill='%230ea5e9'/%3E%3C/svg%3E">
+  <title>RayoDrop ⚡ — Envíos rápidos en tu red local</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%2306b6d4'/%3E%3Cstop offset='100%25' stop-color='%2310b981'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpolygon points='18,2 7,18 15,18 13,30 25,14 17,14' fill='url(%23g)'/%3E%3C/svg%3E">
   <script src="/qr.js"></script>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
     :root {
-      --bg:          #0b1329;
-      --bg-card:     #131e3a;
-      --border:      #1e294b;
-      --accent:      #0ea5e9;
-      --accent-hover:#0284c7;
-      --accent-green:#10b981;
-      --text:        #f1f5f9;
-      --text-muted:  #94a3b8;
-      --text-dim:    #64748b;
-      --danger:      #ef4444;
-      --radius:      16px;
-      --radius-sm:   10px;
-      --shadow:      0 8px 32px rgba(0, 0, 0, 0.45);
+      --bg:             #080d1a;
+      --bg-card:        rgba(15, 23, 42, 0.75);
+      --bg-card-sub:    rgba(30, 41, 59, 0.5);
+      --border:         rgba(255, 255, 255, 0.08);
+      --border-focus:   #06b6d4;
+      --accent-cyan:    #06b6d4;
+      --accent-green:   #10b981;
+      --accent-gradient:linear-gradient(135deg, #06b6d4, #10b981);
+      --text:           #f8fafc;
+      --text-muted:     #94a3b8;
+      --text-dim:       #64748b;
+      --danger:         #f43f5e;
+      --radius:         20px;
+      --radius-sm:      12px;
+      --shadow:         0 20px 40px -15px rgba(0, 0, 0, 0.6);
+      --glass-blur:     blur(16px);
     }
 
-    @media (prefers-color-scheme: light) {
-      :root {
-        --bg:          #f8fafc;
-        --bg-card:     #ffffff;
-        --border:      #e2e8f0;
-        --text:        #0f172a;
-        --text-muted:  #475569;
-        --text-dim:    #94a3b8;
-        --shadow:      0 8px 30px rgba(0, 0, 0, 0.08);
-      }
+    [data-theme="light"] {
+      --bg:             #f1f5f9;
+      --bg-card:        rgba(255, 255, 255, 0.85);
+      --bg-card-sub:    rgba(241, 245, 249, 0.8);
+      --border:         rgba(0, 0, 0, 0.08);
+      --border-focus:   #0284c7;
+      --text:           #0f172a;
+      --text-muted:     #475569;
+      --text-dim:       #94a3b8;
+      --shadow:         0 20px 40px -15px rgba(0, 0, 0, 0.1);
     }
 
     body {
       min-height: 100vh;
       background: var(--bg);
+      background-image: 
+        radial-gradient(circle at 15% 15%, rgba(6, 182, 212, 0.08) 0%, transparent 40%),
+        radial-gradient(circle at 85% 85%, rgba(16, 185, 129, 0.08) 0%, transparent 40%);
       color: var(--text);
       font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 1.5rem;
+      padding: 1.5rem 1rem;
+      transition: background 0.3s ease, color 0.3s ease;
+    }
+
+    /* ── Top Bar (Theme switch) ────────────────────────────────────────────── */
+    .top-bar {
+      width: 100%;
+      max-width: 520px;
+      display: flex;
+      justify-content: flex-end;
+      margin-bottom: 0.5rem;
+    }
+
+    .btn-theme {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.45rem 0.85rem;
+      border-radius: 9999px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      backdrop-filter: var(--glass-blur);
+      transition: all 0.2s;
+    }
+
+    .btn-theme:hover {
+      border-color: var(--accent-cyan);
+      transform: translateY(-1px);
     }
 
     .container {
@@ -54,78 +90,143 @@
       max-width: 520px;
       display: flex;
       flex-direction: column;
-      gap: 1.5rem;
+      gap: 1.25rem;
     }
 
+    /* ── Header ───────────────────────────────────────────────────────────── */
     .header {
       display: flex;
+      flex-direction: column;
       align-items: center;
-      justify-content: center;
+      text-align: center;
+      gap: 0.35rem;
+    }
+
+    .brand-wrap {
+      display: flex;
+      align-items: center;
       gap: 0.75rem;
     }
 
-    .logo-badge {
+    .brand-logo {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      background: var(--accent-gradient);
       display: flex;
       align-items: center;
       justify-content: center;
-      width: 44px;
-      height: 44px;
-      background: rgba(14, 165, 233, 0.15);
-      border: 1px solid rgba(14, 165, 233, 0.3);
-      border-radius: 12px;
-      color: var(--accent);
-      font-size: 1.5rem;
+      box-shadow: 0 8px 20px -4px rgba(6, 182, 212, 0.4);
+    }
+
+    .brand-logo svg {
+      width: 26px;
+      height: 26px;
+      fill: #ffffff;
     }
 
     .header h1 {
-      font-size: 1.75rem;
-      font-weight: 700;
+      font-size: 1.85rem;
+      font-weight: 800;
       letter-spacing: -0.5px;
-      background: linear-gradient(135deg, var(--accent), var(--accent-green));
+      background: var(--accent-gradient);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
       background-clip: text;
     }
 
+    .header p {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      max-width: 420px;
+    }
+
+    /* ── Card ─────────────────────────────────────────────────────────────── */
     .card {
       background: var(--bg-card);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 2rem;
+      padding: 1.75rem;
       box-shadow: var(--shadow);
+      backdrop-filter: var(--glass-blur);
+      -webkit-backdrop-filter: var(--glass-blur);
       display: flex;
       flex-direction: column;
-      gap: 1.5rem;
+      gap: 1.25rem;
+      position: relative;
+    }
+
+    /* ── Tabs (Archivo vs Texto) ──────────────────────────────────────────── */
+    .tabs {
+      display: flex;
+      background: var(--bg-card-sub);
+      padding: 0.3rem;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      gap: 0.25rem;
+    }
+
+    .tab-btn {
+      flex: 1;
+      padding: 0.55rem;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      font-weight: 600;
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      transition: all 0.2s;
+    }
+
+    .tab-btn.active {
+      background: var(--bg-card);
+      color: var(--text);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+    }
+
+    .tab-pane {
+      display: none;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .tab-pane.active {
+      display: flex;
     }
 
     /* ── Drop Zone ────────────────────────────────────────────────────────── */
     .drop-zone {
       border: 2px dashed var(--border);
       border-radius: var(--radius-sm);
-      padding: 2.5rem 1.5rem;
+      padding: 2.25rem 1.25rem;
       text-align: center;
       cursor: pointer;
       transition: all 0.25s ease;
-      background: rgba(14, 165, 233, 0.02);
+      background: rgba(6, 182, 212, 0.02);
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 0.85rem;
+      gap: 0.75rem;
     }
 
     .drop-zone:hover, .drop-zone.dragover {
-      border-color: var(--accent);
-      background: rgba(14, 165, 233, 0.08);
+      border-color: var(--accent-cyan);
+      background: rgba(6, 182, 212, 0.08);
       transform: translateY(-2px);
     }
 
     .drop-zone .icon {
-      font-size: 3rem;
+      font-size: 2.75rem;
       line-height: 1;
     }
 
     .drop-zone h3 {
-      font-size: 1.1rem;
+      font-size: 1.05rem;
       font-weight: 600;
     }
 
@@ -137,36 +238,79 @@
     .btn-select {
       display: inline-flex;
       align-items: center;
-      gap: 0.5rem;
-      padding: 0.7rem 1.4rem;
-      background: var(--accent);
+      gap: 0.4rem;
+      padding: 0.65rem 1.35rem;
+      background: var(--accent-gradient);
+      color: #fff;
+      font-weight: 600;
+      font-size: 0.9rem;
+      border: none;
+      border-radius: 9999px;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(6, 182, 212, 0.35);
+      transition: opacity 0.2s, transform 0.2s;
+    }
+
+    .btn-select:hover {
+      opacity: 0.92;
+      transform: translateY(-1px);
+    }
+
+    /* ── Text Share View ──────────────────────────────────────────────────── */
+    .text-box {
+      width: 100%;
+      min-height: 120px;
+      max-height: 250px;
+      background: var(--bg-card-sub);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 0.85rem 1rem;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.95rem;
+      resize: vertical;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .text-box:focus {
+      border-color: var(--accent-cyan);
+    }
+
+    .btn-share-text {
+      padding: 0.75rem;
+      background: var(--accent-gradient);
       color: #fff;
       font-weight: 600;
       font-size: 0.95rem;
       border: none;
       border-radius: var(--radius-sm);
       cursor: pointer;
-      transition: background 0.2s;
-      margin-top: 0.25rem;
+      transition: opacity 0.2s;
+      box-shadow: 0 4px 14px rgba(16, 185, 129, 0.3);
     }
 
-    .btn-select:hover {
-      background: var(--accent-hover);
+    .btn-share-text:hover {
+      opacity: 0.92;
     }
 
-    /* ── Sección Recibir con PIN ─────────────────────────────────────────── */
+    /* ── Quick Receive PIN ────────────────────────────────────────────────── */
     .receive-box {
       border-top: 1px solid var(--border);
       padding-top: 1.25rem;
       display: flex;
       flex-direction: column;
-      gap: 0.75rem;
+      gap: 0.65rem;
     }
 
     .receive-header {
       font-size: 0.85rem;
       color: var(--text-muted);
       text-align: center;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
     }
 
     .receive-input-group {
@@ -176,36 +320,39 @@
 
     .pin-input {
       flex: 1;
-      background: rgba(0, 0, 0, 0.2);
+      background: var(--bg-card-sub);
       border: 1px solid var(--border);
       border-radius: var(--radius-sm);
       padding: 0.7rem 1rem;
       color: var(--text);
       font-family: monospace;
-      font-size: 1rem;
-      letter-spacing: 2px;
+      font-size: 1.1rem;
+      font-weight: 700;
+      letter-spacing: 3px;
       text-align: center;
       outline: none;
+      transition: border-color 0.2s;
     }
 
     .pin-input:focus {
-      border-color: var(--accent);
+      border-color: var(--accent-cyan);
     }
 
     .btn-receive {
-      padding: 0.7rem 1.25rem;
-      background: rgba(14, 165, 233, 0.15);
-      border: 1px solid rgba(14, 165, 233, 0.3);
-      color: var(--accent);
-      font-weight: 600;
+      padding: 0.7rem 1.35rem;
+      background: var(--bg-card-sub);
+      border: 1px solid var(--border);
+      color: var(--accent-cyan);
+      font-weight: 700;
       border-radius: var(--radius-sm);
       cursor: pointer;
       transition: all 0.2s;
     }
 
     .btn-receive:hover {
-      background: var(--accent);
+      background: var(--accent-cyan);
       color: #fff;
+      border-color: var(--accent-cyan);
     }
 
     /* ── Share Active View ────────────────────────────────────────────────── */
@@ -213,7 +360,7 @@
       display: none;
       flex-direction: column;
       align-items: center;
-      gap: 1.25rem;
+      gap: 1.15rem;
       animation: fadeIn 0.3s ease;
     }
 
@@ -226,35 +373,35 @@
       to   { opacity: 1; transform: translateY(0); }
     }
 
-    .file-badge {
+    .item-badge {
       width: 100%;
-      background: rgba(14, 165, 233, 0.08);
-      border: 1px solid rgba(14, 165, 233, 0.25);
+      background: rgba(6, 182, 212, 0.08);
+      border: 1px solid rgba(6, 182, 212, 0.25);
       border-radius: var(--radius-sm);
-      padding: 1rem;
+      padding: 0.85rem 1rem;
       display: flex;
       align-items: center;
-      gap: 1rem;
+      gap: 0.85rem;
     }
 
-    .file-icon {
-      font-size: 2rem;
+    .item-icon {
+      font-size: 1.8rem;
     }
 
-    .file-details {
+    .item-details {
       flex: 1;
       overflow: hidden;
     }
 
-    .file-name {
-      font-weight: 600;
+    .item-name {
+      font-weight: 700;
       font-size: 0.95rem;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
 
-    .file-size {
+    .item-size {
       font-size: 0.8rem;
       color: var(--text-muted);
     }
@@ -262,14 +409,24 @@
     /* PIN Destacado */
     .pin-card {
       width: 100%;
-      background: linear-gradient(135deg, rgba(14, 165, 233, 0.1), rgba(16, 185, 129, 0.1));
-      border: 1px solid rgba(14, 165, 233, 0.3);
+      background: linear-gradient(135deg, rgba(6, 182, 212, 0.12), rgba(16, 185, 129, 0.12));
+      border: 1px solid rgba(6, 182, 212, 0.35);
       border-radius: var(--radius-sm);
-      padding: 0.85rem 1.2rem;
+      padding: 0.9rem 1.25rem;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 1rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .pin-card::before {
+      content: '';
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      width: 4px;
+      background: var(--accent-gradient);
     }
 
     .pin-info {
@@ -281,37 +438,40 @@
       font-size: 0.75rem;
       color: var(--text-muted);
       text-transform: uppercase;
+      font-weight: 700;
       letter-spacing: 0.5px;
     }
 
     .pin-code {
-      font-size: 1.6rem;
+      font-size: 1.75rem;
       font-weight: 800;
       color: var(--accent-green);
-      letter-spacing: 3px;
+      letter-spacing: 4px;
       font-family: monospace;
     }
 
     .btn-copy-pin {
-      padding: 0.4rem 0.8rem;
-      background: rgba(255, 255, 255, 0.1);
+      padding: 0.5rem 0.9rem;
+      background: var(--bg-card);
       border: 1px solid var(--border);
-      border-radius: 6px;
+      border-radius: 8px;
       color: var(--text);
-      font-size: 0.8rem;
+      font-size: 0.85rem;
+      font-weight: 600;
       cursor: pointer;
-      transition: background 0.2s;
+      transition: all 0.2s;
     }
 
     .btn-copy-pin:hover {
-      background: rgba(255, 255, 255, 0.2);
+      border-color: var(--accent-green);
+      color: var(--accent-green);
     }
 
     .qr-box {
       background: #ffffff;
-      padding: 1rem;
+      padding: 0.85rem;
       border-radius: var(--radius-sm);
-      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -325,7 +485,7 @@
 
     .link-input {
       flex: 1;
-      background: rgba(0, 0, 0, 0.2);
+      background: var(--bg-card-sub);
       border: 1px solid var(--border);
       border-radius: var(--radius-sm);
       padding: 0.75rem 1rem;
@@ -337,7 +497,7 @@
 
     .btn-copy {
       padding: 0.75rem 1.25rem;
-      background: var(--accent);
+      background: var(--accent-gradient);
       color: #fff;
       border: none;
       border-radius: var(--radius-sm);
@@ -346,12 +506,12 @@
       display: flex;
       align-items: center;
       gap: 0.4rem;
-      transition: background 0.2s;
+      transition: opacity 0.2s;
       white-space: nowrap;
     }
 
     .btn-copy:hover {
-      background: var(--accent-hover);
+      opacity: 0.92;
     }
 
     .timer-pill {
@@ -396,7 +556,7 @@
       display: flex;
       justify-content: space-between;
       font-size: 0.85rem;
-      font-weight: 500;
+      font-weight: 600;
     }
 
     .btn-cancel {
@@ -407,11 +567,12 @@
       border-radius: var(--radius-sm);
       cursor: pointer;
       font-size: 0.85rem;
+      font-weight: 600;
       transition: all 0.2s;
     }
 
     .btn-cancel:hover {
-      background: rgba(239, 68, 68, 0.1);
+      background: rgba(244, 63, 94, 0.1);
       border-color: var(--danger);
     }
 
@@ -419,6 +580,7 @@
       text-align: center;
       font-size: 0.8rem;
       color: var(--text-dim);
+      line-height: 1.5;
     }
 
     /* ── Toast ────────────────────────────────────────────────────────────── */
@@ -428,14 +590,16 @@
       background: #1e293b;
       color: #fff;
       padding: 0.75rem 1.5rem;
-      border-radius: 8px;
-      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+      border-radius: 10px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
       font-size: 0.9rem;
+      font-weight: 500;
       opacity: 0;
       transform: translateY(12px);
       transition: all 0.25s ease;
       pointer-events: none;
       z-index: 100;
+      border: 1px solid rgba(255, 255, 255, 0.1);
     }
 
     .toast.show {
@@ -446,42 +610,77 @@
 </head>
 <body>
 
+  <div class="top-bar">
+    <button type="button" id="btnThemeToggle" class="btn-theme" title="Cambiar tema">
+      <span id="themeIcon">☀️</span> <span id="themeText">Modo Claro</span>
+    </button>
+  </div>
+
   <div class="container">
     <div class="header">
-      <div class="logo-badge">⚡</div>
-      <h1>P2P Share</h1>
+      <div class="brand-wrap">
+        <div class="brand-logo">
+          <svg viewBox="0 0 24 24">
+            <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
+          </svg>
+        </div>
+        <h1>RayoDrop</h1>
+      </div>
+      <p>Pasa archivos y notas al instante a cualquier dispositivo en tu Wi-Fi</p>
     </div>
 
     <div class="card">
-      <!-- VISTA 1: DROP ZONE (Cargar archivo directamente) -->
-      <div id="dropZone" class="drop-zone">
-        <input type="file" id="fileInput" style="display: none;">
-        <div class="icon">📁</div>
-        <h3>Arrastra un archivo aquí</h3>
-        <p>o pulsa para seleccionarlo de tu equipo</p>
-        <button type="button" class="btn-select" onclick="document.getElementById('fileInput').click()">
-          Seleccionar archivo
+      <!-- Selector de pestañas: Archivo vs Texto -->
+      <div class="tabs" id="mainTabs">
+        <button type="button" class="tab-btn active" data-tab="tabFile">
+          📁 Enviar Archivo
+        </button>
+        <button type="button" class="tab-btn" data-tab="tabText">
+          📝 Enviar Texto / Enlace
         </button>
       </div>
 
-      <!-- RECIBIR CON PIN DIRECTO (Para PC a PC sin escanear) -->
-      <div id="receiveBox" class="receive-box">
-        <div class="receive-header">¿Quieres recibir un archivo desde otra PC?</div>
-        <div class="receive-input-group">
-          <input type="text" id="inputPin" class="pin-input" placeholder="Ingresa PIN (ej. 849201)" maxlength="6">
-          <button type="button" id="btnGoPin" class="btn-receive">
-            Descargar
+      <!-- PESTAÑA 1: ARCHIVO -->
+      <div id="tabFile" class="tab-pane active">
+        <div id="dropZone" class="drop-zone">
+          <input type="file" id="fileInput" style="display: none;">
+          <div class="icon">📂</div>
+          <h3>Arrastra un archivo aquí</h3>
+          <p>o búscalo en tu explorador</p>
+          <button type="button" class="btn-select" onclick="document.getElementById('fileInput').click()">
+            Seleccionar archivo
           </button>
         </div>
       </div>
 
-      <!-- VISTA 2: COMPARTIENDO (Aparece automáticamente al cargar) -->
+      <!-- PESTAÑA 2: TEXTO RÁPIDO -->
+      <div id="tabText" class="tab-pane">
+        <textarea id="textPayload" class="text-box" placeholder="Escribe o pega aquí una nota, contraseña, código o enlace..."></textarea>
+        <button type="button" id="btnShareText" class="btn-share-text">
+          🚀 Compartir texto ahora
+        </button>
+      </div>
+
+      <!-- SECCIÓN RÁPIDA: RECIBIR CON PIN -->
+      <div id="receiveBox" class="receive-box">
+        <div class="receive-header">
+          <span>📲</span> ¿Quieres recibir en esta PC?
+        </div>
+        <div class="receive-input-group">
+          <input type="text" id="inputPin" class="pin-input" placeholder="000 000" maxlength="6" inputmode="numeric">
+          <button type="button" id="btnGoPin" class="btn-receive">
+            Recibir
+          </button>
+        </div>
+      </div>
+
+      <!-- VISTA COMPARTIENDO ACTIVO -->
       <div id="shareView" class="share-view">
-        <div class="file-badge">
-          <div class="file-icon" id="fileIcon">📄</div>
-          <div class="file-details">
-            <div class="file-name" id="fileName">archivo.ext</div>
-            <div class="file-size" id="fileSize">0 KB</div>
+        <div class="item-badge">
+          <div class="item-icon" id="itemIcon">📄</div>
+          <div class="item-details">
+            <div class="item-name" id="itemName">nombre</div>
+            <div class="item-size" id="itemSize">0 KB</div>
           </div>
         </div>
 
@@ -495,7 +694,7 @@
         </div>
 
         <div class="qr-box qr-container" id="qrBox">
-          <!-- SVG QR se inyecta aquí -->
+          <!-- SVG QR dinámico -->
         </div>
 
         <div class="timer-pill">
@@ -522,13 +721,13 @@
         </div>
 
         <button type="button" id="btnCancel" class="btn-cancel">
-          Compartir otro archivo / Cancelar
+          Compartir otro elemento / Cancelar
         </button>
       </div>
     </div>
 
     <div class="footer">
-      P2P Share — Streaming directo entre dispositivos en la misma red LAN. Cero almacenamiento en servidor.
+      RayoDrop — Transferencia directa en red local. Sin servidores externos ni almacenamiento en disco.
     </div>
   </div>
 
@@ -537,28 +736,59 @@
   <script>
     'use strict';
 
-    // Elementos DOM
-    const dropZone         = document.getElementById('dropZone');
-    const receiveBox       = document.getElementById('receiveBox');
-    const inputPin         = document.getElementById('inputPin');
-    const btnGoPin         = document.getElementById('btnGoPin');
-    const fileInput        = document.getElementById('fileInput');
-    const shareView        = document.getElementById('shareView');
-    const fileIcon         = document.getElementById('fileIcon');
-    const fileNameEl       = document.getElementById('fileName');
-    const fileSizeEl       = document.getElementById('fileSize');
-    const displayPin       = document.getElementById('displayPin');
-    const btnCopyPin       = document.getElementById('btnCopyPin');
-    const qrBox            = document.getElementById('qrBox');
-    const shareUrl         = document.getElementById('shareUrl');
-    const btnCopy          = document.getElementById('btnCopy');
-    const btnCancel        = document.getElementById('btnCancel');
-    const timerText        = document.getElementById('timerText');
-    const transferProgress = document.getElementById('transferProgress');
-    const transferStatus   = document.getElementById('transferStatus');
-    const transferPercent  = document.getElementById('transferPercent');
-    const progressBarFill  = document.getElementById('progressBarFill');
-    const toast            = document.getElementById('toast');
+    // ── Tema Claro / Oscuro ────────────────────────────────────────────────────
+    const htmlEl          = document.documentElement;
+    const btnThemeToggle  = document.getElementById('btnThemeToggle');
+    const themeIcon       = document.getElementById('themeIcon');
+    const themeText       = document.getElementById('themeText');
+
+    function applyTheme(theme) {
+      htmlEl.setAttribute('data-theme', theme);
+      if (theme === 'light') {
+        themeIcon.textContent = '🌙';
+        themeText.textContent = 'Modo Oscuro';
+      } else {
+        themeIcon.textContent = '☀️';
+        themeText.textContent = 'Modo Claro';
+      }
+      localStorage.setItem('rayodrop_theme', theme);
+    }
+
+    const savedTheme = localStorage.getItem('rayodrop_theme') || 'dark';
+    applyTheme(savedTheme);
+
+    btnThemeToggle.addEventListener('click', () => {
+      const current = htmlEl.getAttribute('data-theme');
+      applyTheme(current === 'dark' ? 'light' : 'dark');
+    });
+
+    // ── Elementos DOM ──────────────────────────────────────────────────────────
+    const mainTabs        = document.getElementById('mainTabs');
+    const tabBtns         = document.querySelectorAll('.tab-btn');
+    const tabPanes        = document.querySelectorAll('.tab-pane');
+    const dropZone        = document.getElementById('dropZone');
+    const fileInput       = document.getElementById('fileInput');
+    const textPayload     = document.getElementById('textPayload');
+    const btnShareText    = document.getElementById('btnShareText');
+    const receiveBox      = document.getElementById('receiveBox');
+    const inputPin        = document.getElementById('inputPin');
+    const btnGoPin        = document.getElementById('btnGoPin');
+    const shareView       = document.getElementById('shareView');
+    const itemIcon        = document.getElementById('itemIcon');
+    const itemNameEl      = document.getElementById('itemName');
+    const itemSizeEl      = document.getElementById('itemSize');
+    const displayPin      = document.getElementById('displayPin');
+    const btnCopyPin      = document.getElementById('btnCopyPin');
+    const qrBox           = document.getElementById('qrBox');
+    const shareUrl        = document.getElementById('shareUrl');
+    const btnCopy         = document.getElementById('btnCopy');
+    const btnCancel       = document.getElementById('btnCancel');
+    const timerText       = document.getElementById('timerText');
+    const transferProgress= document.getElementById('transferProgress');
+    const transferStatus  = document.getElementById('transferStatus');
+    const transferPercent = document.getElementById('transferPercent');
+    const progressBarFill = document.getElementById('progressBarFill');
+    const toast           = document.getElementById('toast');
 
     let currentFile = null;
     let currentToken = null;
@@ -566,6 +796,16 @@
     let sseSource = null;
     let timerInterval = null;
     let expireAt = 0;
+
+    // ── Control de Pestañas ────────────────────────────────────────────────────
+    tabBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        tabBtns.forEach(b => b.classList.remove('active'));
+        tabPanes.forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(btn.dataset.tab).classList.add('active');
+      });
+    });
 
     // ── Recibir con PIN ────────────────────────────────────────────────────────
     function handleGoPin() {
@@ -583,7 +823,7 @@
       if (e.key === 'Enter') handleGoPin();
     });
 
-    // ── Drag & Drop Events ─────────────────────────────────────────────────────
+    // ── Drag & Drop de Archivos ────────────────────────────────────────────────
     ['dragenter', 'dragover'].forEach(name => {
       dropZone.addEventListener(name, (e) => {
         e.preventDefault();
@@ -610,21 +850,22 @@
       }
     });
 
-    // ── Procesar archivo seleccionado (1 paso: selección automática) ───────────
+    // ── Compartir Archivo ──────────────────────────────────────────────────────
     async function handleFileSelected(file) {
       currentFile = file;
 
-      fileIcon.textContent = getFileIcon(file.type, file.name);
-      fileNameEl.textContent = file.name;
-      fileSizeEl.textContent = formatBytes(file.size);
+      itemIcon.textContent = getFileIcon(file.type, file.name);
+      itemNameEl.textContent = file.name;
+      itemSizeEl.textContent = formatBytes(file.size);
 
-      showToast('⚡ Generando enlace seguro P2P...');
+      showToast('⚡ Generando enlace seguro...');
 
       try {
         const res = await fetch('/api/share', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
+            type: 'file',
             fileName: file.name,
             fileSize: file.size,
             mimeType: file.type || 'application/octet-stream',
@@ -633,41 +874,75 @@
 
         if (!res.ok) throw new Error('Error al registrar archivo');
         const data = await res.json();
-
-        currentToken = data.token;
-        currentPin   = data.pin || '';
-        shareUrl.value = data.downloadURL;
-
-        // Mostrar PIN formateado "849 201"
-        displayPin.textContent = currentPin.length === 6
-          ? `${currentPin.slice(0, 3)} ${currentPin.slice(3)}`
-          : currentPin;
-
-        // Renderizar Código QR con la URL corta
-        if (window.QR && typeof window.QR.svg === 'function') {
-          qrBox.innerHTML = window.QR.svg(data.downloadURL, { scale: 5, margin: 2 });
-        }
-
-        // Conectar canal SSE para recibir peticiones de streaming del receptor
+        showShareScreen(data);
         connectSSE(data.token);
-
-        // Iniciar temporizador (10 min)
-        expireAt = Date.now() + 10 * 60 * 1000;
-        startTimer();
-
-        // Cambiar vista: ocultar drop zone y mostrar vista activa
-        dropZone.style.display = 'none';
-        receiveBox.style.display = 'none';
-        shareView.classList.add('visible');
-
-        showToast('✅ ¡Listo! Escanea el código o comparte el PIN');
 
       } catch (err) {
         showToast('❌ Error: ' + err.message);
       }
     }
 
-    // ── Canal SSE: puente P2P en tiempo real ──────────────────────────────────
+    // ── Compartir Texto / Enlace ───────────────────────────────────────────────
+    btnShareText.addEventListener('click', async () => {
+      const text = textPayload.value.trim();
+      if (!text) {
+        showToast('Escribe o pega algún texto primero');
+        textPayload.focus();
+        return;
+      }
+
+      showToast('⚡ Generando enlace para tu texto...');
+
+      try {
+        const res = await fetch('/api/share', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            type: 'text',
+            text: text,
+            fileName: 'nota.txt',
+          }),
+        });
+
+        if (!res.ok) throw new Error('Error al registrar nota');
+        const data = await res.json();
+
+        itemIcon.textContent = '📝';
+        itemNameEl.textContent = text.length > 40 ? text.slice(0, 38) + '...' : text;
+        itemSizeEl.textContent = `${text.length} caracteres`;
+
+        showShareScreen(data);
+        showToast('✅ ¡Texto listo para transferir!');
+
+      } catch (err) {
+        showToast('❌ Error: ' + err.message);
+      }
+    });
+
+    // ── Mostrar Pantalla de Compartir ──────────────────────────────────────────
+    function showShareScreen(data) {
+      currentToken = data.token;
+      currentPin   = data.pin || '';
+      shareUrl.value = data.downloadURL;
+
+      displayPin.textContent = currentPin.length === 6
+        ? `${currentPin.slice(0, 3)} ${currentPin.slice(3)}`
+        : currentPin;
+
+      if (window.QR && typeof window.QR.svg === 'function') {
+        qrBox.innerHTML = window.QR.svg(data.downloadURL, { scale: 5, margin: 2 });
+      }
+
+      expireAt = Date.now() + 10 * 60 * 1000;
+      startTimer();
+
+      mainTabs.style.display   = 'none';
+      tabPanes.forEach(p => p.style.display = 'none');
+      receiveBox.style.display = 'none';
+      shareView.classList.add('visible');
+    }
+
+    // ── Canal SSE para streaming P2P en tiempo real ───────────────────────────
     function connectSSE(token) {
       if (sseSource) sseSource.close();
       sseSource = new EventSource(`/api/channel/${token}`);
@@ -675,7 +950,6 @@
       sseSource.onmessage = async (e) => {
         try {
           const msg = JSON.parse(e.data);
-
           if (msg.type === 'START_STREAM') {
             await streamFileToReceiver(msg.downloadId);
           } else if (msg.type === 'ABORT_STREAM') {
@@ -685,7 +959,6 @@
       };
     }
 
-    // ── Streaming directo del archivo en Chunks (512 KB) ─────────────────────
     async function streamFileToReceiver(downloadId) {
       if (!currentFile) return;
 
@@ -694,7 +967,7 @@
       progressBarFill.style.width = '0%';
       transferPercent.textContent = '0%';
 
-      const CHUNK_SIZE = 512 * 1024; // 512 KB
+      const CHUNK_SIZE = 512 * 1024;
       const totalBytes = currentFile.size;
       let offset = 0;
 
@@ -721,7 +994,7 @@
 
       await fetch(`/api/chunk-end/${currentToken}?downloadId=${downloadId}`, { method: 'POST' });
       transferStatus.textContent = '✅ ¡Transferencia completada con éxito!';
-      showToast('🎉 ¡Archivo transferido al receptor!');
+      showToast('🎉 ¡Transferencia completada!');
     }
 
     // ── Temporizador TTL ───────────────────────────────────────────────────────
@@ -749,7 +1022,7 @@
       timerText.textContent = `${mins}:${secs < 10 ? '0' : ''}${secs}`;
     }
 
-    // ── Copiar enlace y PIN ────────────────────────────────────────────────────
+    // ── Copiar Enlace y PIN ────────────────────────────────────────────────────
     btnCopy.addEventListener('click', async () => {
       try {
         await navigator.clipboard.writeText(shareUrl.value);
@@ -772,7 +1045,7 @@
       } catch {}
     });
 
-    // ── Cancelar / Compartir otro ─────────────────────────────────────────────
+    // ── Cancelar / Restablecer ────────────────────────────────────────────────
     btnCancel.addEventListener('click', () => {
       if (currentToken) {
         fetch(`/api/revoke/${currentToken}`, { method: 'DELETE' }).catch(() => {});
@@ -787,10 +1060,12 @@
       currentToken = null;
       currentPin = null;
       fileInput.value = '';
+      textPayload.value = '';
 
       transferProgress.classList.remove('visible');
       shareView.classList.remove('visible');
-      dropZone.style.display = 'flex';
+      mainTabs.style.display   = 'flex';
+      tabPanes.forEach(p => p.style.display = '');
       receiveBox.style.display = 'flex';
     }
 

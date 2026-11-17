@@ -172,6 +172,25 @@ const infoBrowser = peekToken(tokenBrowser);
 assert('Metadatos registrados correctamente para el receptor', infoBrowser && infoBrowser.fileName === 'docker-cheat-sheet.pdf');
 assert('Tamaño exacto reportado (232,960 bytes)', infoBrowser && infoBrowser.fileSize === 232960);
 
+// ─── 7. COMPARTIR TEXTO / ENLACES RÁPIDOS (PORTAPAPELES LAN) ────────────────
+console.log('\n--- 7. Compartir Texto / Enlaces Rápidos (Portapapeles LAN) ---');
+
+const textNota = 'https://github.com/proyecto/secreto?token=xyz123';
+const tokenText = createToken({
+  type: 'text',
+  textContent: textNota,
+});
+
+assert('Token generado para contenido de texto', tokenText && tokenText.length === 48);
+const infoText = peekToken(tokenText);
+assert('Metadatos identifican type === "text"', infoText && infoText.type === 'text');
+assert('Contenido de texto preservado exactamente', infoText && infoText.textContent === textNota);
+assert('PIN de 6 dígitos asociado al texto', infoText && infoText.pin && infoText.pin.length === 6);
+
+// Resolver mediante PIN
+const resolvedByPin = resolveToken(infoText.pin);
+assert('Resolución exitosa del texto mediante PIN de 6 dígitos', resolvedByPin && resolvedByPin.textContent === textNota);
+
 // ─── RESUMEN FINAL ─────────────────────────────────────────────────────────
 console.log('\n======================================================');
 console.log(`  RESULTADO FASE 3: ${passed} pasados, ${failed} fallidos`);

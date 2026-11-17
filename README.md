@@ -1,29 +1,32 @@
-# ⚡ P2P Share
+# ⚡ RayoDrop
 
-> Compartidor de archivos punto a punto (P2P) entre dispositivos en la misma red local (LAN). **Cero almacenamiento en servidor, cero persistencia en disco y cero dependencias externas.**
+> Transferencia ultrarrápida de archivos y notas entre dispositivos en la misma red local (LAN). **Cero almacenamiento en servidor, cero persistencia en disco y cero dependencias externas.**
 
 ---
 
 ## 🎯 Objetivo y Filosofía
 
-P2P Share permite transferir archivos directamente entre teléfonos móviles, tablets y computadoras conectadas a la misma red Wi-Fi o cableada sin intermediarios ni servidores en la nube:
+**RayoDrop** permite transferir archivos, notas y enlaces directamente entre teléfonos móviles, tablets y computadoras conectadas a la misma red Wi-Fi o cableada sin intermediarios ni servidores en la nube:
 
-- **Sin almacenamiento intermedio:** Los archivos nunca se guardan ni suben a un servidor o disco ajeno.
-- **Streaming directo en tiempo real:** Los datos viajan en bloques (*chunks* de 512 KB) directamente desde el navegador del emisor hacia el socket HTTP del receptor.
-- **Cero dependencias:** Construido exclusivamente con módulos estándar de Node.js (`http`, `fs`, `crypto`, `os`, `path`) y Vanilla JavaScript moderno con CSS nativo.
+- **Sin almacenamiento intermedio:** Los elementos nunca se guardan en el servidor ni se escriben en disco.
+- **Portapapeles LAN integrado:** Pasa textos, notas, contraseñas y enlaces de tu PC a tu móvil o entre computadoras al instante.
+- **Streaming directo en tiempo real:** Los archivos viajan en bloques (*chunks* de 512 KB) directamente desde el navegador del emisor hacia el socket HTTP del receptor.
+- **Cero dependencias:** Construido exclusivamente con módulos estándar de Node.js (`http`, `fs`, `crypto`, `os`, `path`) y Vanilla JavaScript moderno con CSS Glassmorphism nativo.
 
 ---
 
 ## ✨ Características Principales
 
-1. **Carga en 1 solo paso:** Arrastra o selecciona cualquier archivo de tu equipo y el código QR y enlace se generan de inmediato (sin necesidad de escribir rutas del sistema).
-2. **Código PIN de 6 dígitos (PC a PC):** ¿No tienes cámara para escanear el QR ni Teams/WhatsApp para copiar el enlace largo? Solo diles el código de 6 dígitos (ej: `849 201`) y podrán descargarlo entrando a la página de inicio.
-3. **URL Corta y Limpia:** Enlaces directos y amigables como `http://192.168.0.17:3000/receive/849201`.
-4. **Código QR Nativo:** Generador QR en JavaScript puro implementado de base con aritmética de campos de Galois GF(256), polinomios de Reed-Solomon y renderizado SVG inline.
-5. **Barra de progreso en vivo:** Visualización en tiempo real de porcentaje, velocidad (KB/s, MB/s) y bytes transferidos tanto en el receptor como en el emisor.
-6. **Seguridad y Privacidad:**
+1. **Carga en 1 solo paso:** Arrastra o selecciona cualquier archivo y el código QR y enlace se generan de inmediato (sin escribir rutas).
+2. **Compartir Texto y Enlaces Rápidos:** Pestaña dedicada para enviar fragmentos de texto, URLs o notas con botón de copiado en 1 clic en el receptor.
+3. **Código PIN de 6 dígitos (PC a PC):** Si transfieres entre computadoras sin cámara para QR, solo diles el código de 6 dígitos (ej: `849 201`) para descargarlo desde la página de inicio.
+4. **URL Corta y Limpia:** Enlaces directos y amigables como `http://192.168.0.17:3000/receive/849201`.
+5. **Tema Claro y Oscuro:** Selector manual ☀️ / 🌙 con persistencia local y diseño Glassmorphism refinado.
+6. **Código QR Nativo:** Generador QR en JavaScript puro implementado con aritmética de campos de Galois GF(256), polinomios de Reed-Solomon y renderizado SVG inline.
+7. **Barra de progreso en vivo:** Visualización en tiempo real de porcentaje, velocidad (KB/s, MB/s) y bytes transferidos tanto en el receptor como en el emisor.
+8. **Seguridad y Privacidad:**
    - Tokens criptográficos efímeros con tiempo de vida limitado (TTL de 10 minutos).
-   - Enlaces de un solo uso (*single-use*): el token queda invalidado tras completar la descarga.
+   - Enlaces de un solo uso (*single-use*): el token queda invalidado tras completar la descarga del archivo.
    - Protección nativa contra vulnerabilidades de *Path Traversal* (`../`, null bytes `%00`).
 
 ---

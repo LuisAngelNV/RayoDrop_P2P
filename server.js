@@ -208,15 +208,23 @@ async function handleShare(req, res) {
     return sendError(res, 400, err.message);
   }
 
-  const { filePath, fileName: rawName, fileSize: rawSize, mimeType: rawMime, ttlMs } = body;
+  const { type = 'file', text, filePath, fileName: rawName, fileSize: rawSize, mimeType: rawMime, ttlMs } = body;
 
   let resolvedPath = null;
   let fileName     = rawName;
   let fileSize     = rawSize;
   let mimeType     = rawMime || 'application/octet-stream';
+  let textContent  = null;
 
-  // Si se provee una ruta local del SO (CLI / tests)
-  if (filePath && typeof filePath === 'string') {
+  if (type === 'text') {
+    if (!text || typeof text !== 'string') {
+      return sendError(res, 400, 'El campo text es requerido');
+    }
+    textContent = text;
+    fileName    = rawName || 'nota.txt';
+    fileSize    = Buffer.byteLength(text, 'utf8');
+    mimeType    = 'text/plain; charset=utf-8';
+  } else if (filePath && typeof filePath === 'string') {
     const check = validateFilePath(filePath);
     if (!check.valid) {
       return sendError(res, 400, check.reason);
@@ -226,10 +234,12 @@ async function handleShare(req, res) {
     fileSize     = fs.statSync(resolvedPath).size;
     mimeType     = getMimeType(resolvedPath);
   } else if (!fileName || typeof fileSize !== 'number' || fileSize < 0) {
-    return sendError(res, 400, 'Se requiere un archivo (fileName y fileSize) o un filePath válido');
+    return sendError(res, 400, 'Se requiere un archivo (fileName y fileSize) o un texto válido');
   }
 
   const token = createToken({
+    type,
+    textContent,
     filePath: resolvedPath,
     fileName,
     fileSize,
@@ -241,12 +251,13 @@ async function handleShare(req, res) {
   const pin  = info ? info.pin : token;
   const downloadURL = `http://${LOCAL_IP}:${PORT}/receive/${pin}`;
 
-  console.log(`[Share] "${fileName}" (${formatBytes(fileSize)}) | PIN: ${pin} | Token: ${token.slice(0, 8)}... | Modo: ${resolvedPath ? 'Disco Local' : 'P2P Browser Stream'}`);
+  console.log(`[Share] Tipo: ${type.toUpperCase()} "${fileName}" (${formatBytes(fileSize)}) | PIN: ${pin} | Token: ${token.slice(0, 8)}... | Modo: ${type === 'text' ? 'Texto Rápido' : (resolvedPath ? 'Disco Local' : 'P2P Browser Stream')}`);
 
   return sendJSON(res, 200, {
     token,
     pin,
     downloadURL,
+    type,
     fileName,
     fileSize,
     mimeType,
@@ -303,7 +314,19 @@ function handleDownload(req, res, token) {
     return sendError(res, 410, 'El enlace ha expirado o ya fue utilizado');
   }
 
-  const { filePath, fileName, fileSize, mimeType, token: canonicalToken } = entry;
+  const { type, textContent, filePath, fileName, fileSize, mimeType, token: canonicalToken } = entry;
+
+  // Caso 0: Texto / Nota en memoria
+  if (type === 'text') {
+    res.writeHead(200, {
+      'Content-Type':        'text/plain; charset=utf-8',
+      'Content-Length':      Buffer.byteLength(textContent || '', 'utf8'),
+      'Content-Disposition': `attachment; filename="${encodeURIComponent(fileName || 'nota.txt')}"`,
+      'Cache-Control':       'no-store',
+      'X-Content-Type-Options': 'nosniff',
+    });
+    return res.end(textContent || '');
+  }
 
   // Caso 1: Archivo en disco local (CLI o integración directa)
   if (filePath) {
@@ -442,12 +465,12 @@ function formatBytes(bytes) {
 server.listen(PORT, HOST, () => {
   console.log('');
   console.log('  ╔══════════════════════════════════════════════╗');
-  console.log('  ║           ⚡  P2P Share Server               ║');
+  console.log('  ║               ⚡  RayoDrop                   ║');
   console.log('  ╠══════════════════════════════════════════════╣');
   console.log(`  ║  Local:   http://localhost:${PORT}             ║`);
   console.log(`  ║  Red LAN: http://${LOCAL_IP}:${PORT}         ║`);
   console.log('  ║  Node.js: ' + process.version.padEnd(35) + '║');
-  console.log('  ║  P2P:     Streaming directo sin persistencia ║');
+  console.log('  ║  P2P:     Archivos y Textos sin persistencia ║');
   console.log('  ╚══════════════════════════════════════════════╝');
   console.log('');
 });
