@@ -66,9 +66,13 @@ Al finalizar informa:
    - Verificación de no persistencia en disco/servidor.
 
 ## Fases de Desarrollo y Plan de Trabajo
-- [ ] **Fase 1: Motor Backend & Red**
-  - Implementar detección de IP local y generación de tokens de descarga efímeros.
-  - Implementar servidor HTTP nativo con soporte de streaming (`pipe`).
+- [x] **Fase 1: Motor Backend & Red** ✅
+  - [x] Detección de IP local LAN (`lib/network.js`) — IP: 192.168.0.17
+  - [x] Generación de tokens efímeros criptográficos, un solo uso, TTL configurable (`lib/tokenStore.js`)
+  - [x] Servidor HTTP nativo con streaming via `fs.createReadStream().pipe()` (`server.js`)
+  - [x] Validación de Path Traversal (secuencias `../`, null-bytes, directorios)
+  - [x] Endpoints: `/api/share`, `/api/info/:token`, `/api/download/:token`, `/api/revoke/:token`
+  - [x] 17/17 tests unitarios pasados
 - [ ] **Fase 2: Interfaz Web Embebida (Emisor y Receptor)**
   - Construir la UI del emisor (Drag & Drop, generación de enlace y código QR nativo en SVG/Canvas).
   - Construir la UI del receptor (Página limpia de descarga con barra de progreso).
